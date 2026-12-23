@@ -27,6 +27,7 @@ export function calculateReinforcements(state, playerId) {
 export function startTurn(state) {
   state.phase = "reinforce";
   state.capturedThisTurn = false;
+  state.fortifiedThisTurn = false;
   state.reinforcements = calculateReinforcements(state, state.currentPlayer);
   return state;
 }
@@ -59,7 +60,10 @@ export function validateAttack(state, fromId, toId, diceCount) {
 }
 
 // diceOverride is for tests: { attacker: [6, 4], defender: [5] }
-export function attack(state, fromId, toId, diceCount, rng, diceOverride = null) {
+// moveCount is optional: armies to move in on capture. Default is the
+// minimum legal move. Validation happens before state is mutated, so
+// an illegal move count cannot leave a half-applied attack behind.
+export function attack(state, fromId, toId, diceCount, rng, diceOverride = null, moveCount = null) {
   const { defenderDice } = validateAttack(state, fromId, toId, diceCount);
   const attackerRolls = diceOverride?.attacker ?? rollDice(diceCount, rng);
   const defenderRolls = diceOverride?.defender ?? rollDice(defenderDice, rng);
@@ -70,16 +74,25 @@ export function attack(state, fromId, toId, diceCount, rng, diceOverride = null)
     if (attackerRolls[i] > defenderRolls[i]) defenderLosses += 1;
     else attackerLosses += 1; // ties go to defender
   }
-  state.territories[fromId].armies -= attackerLosses;
-  state.territories[toId].armies -= defenderLosses;
 
-  let captured = false;
-  if (state.territories[toId].armies === 0) {
-    captured = true;
+  const fromArmiesAfter = state.territories[fromId].armies - attackerLosses;
+  const toArmiesAfter = state.territories[toId].armies - defenderLosses;
+  const captured = toArmiesAfter === 0;
+  let move = 0;
+  if (captured) {
+    const maxMove = fromArmiesAfter - 1;
+    const minMove = Math.min(diceCount, maxMove);
+    move = moveCount ?? minMove;
+    if (!Number.isInteger(move) || move < minMove || move > maxMove) {
+      throw new Error(`Move ${minMove} to ${maxMove} armies into the captured territory.`);
+    }
+  }
+
+  state.territories[fromId].armies = fromArmiesAfter;
+  state.territories[toId].armies = toArmiesAfter;
+  if (captured) {
     const previousOwner = state.territories[toId].owner;
     state.territories[toId].owner = state.currentPlayer;
-    // Move at least as many armies as dice rolled, leave at least 1 behind.
-    const move = Math.min(diceCount, state.territories[fromId].armies - 1);
     state.territories[fromId].armies -= move;
     state.territories[toId].armies = move;
     state.capturedThisTurn = true;
@@ -88,7 +101,7 @@ export function attack(state, fromId, toId, diceCount, rng, diceOverride = null)
     }
     checkWinner(state);
   }
-  return { attackerRolls, defenderRolls, attackerLosses, defenderLosses, captured };
+  return { attackerRolls, defenderRolls, attackerLosses, defenderLosses, captured, movedArmies: move };
 }
 
 export function hasFortifyPath(state, fromId, toId) {
@@ -111,6 +124,8 @@ export function hasFortifyPath(state, fromId, toId) {
 
 export function fortify(state, fromId, toId, count) {
   if (state.phase !== "fortify") throw new Error("You can only fortify in the fortify phase.");
+  if (state.fortifiedThisTurn) throw new Error("You have already fortified this turn.");
+  if (fromId === toId) throw new Error("Fortify to a different territory.");
   const from = state.territories[fromId];
   const to = state.territories[toId];
   if (!from || !to) throw new Error("Unknown territory.");
@@ -121,6 +136,7 @@ export function fortify(state, fromId, toId, count) {
   if (!hasFortifyPath(state, fromId, toId)) throw new Error("No connected path through your territories.");
   from.armies -= count;
   to.armies += count;
+  state.fortifiedThisTurn = true;
   return state;
 }
 
@@ -156,6 +172,9 @@ export function endAttackPhase(state) {
 
 export function endTurn(state) {
   if (state.phase === "gameOver") return state;
+  if (state.phase !== "fortify") {
+    throw new Error("Finish reinforcing and attacking, then end the attack phase before ending your turn.");
+  }
   do {
     state.currentPlayer = (state.currentPlayer + 1) % state.players.length;
     if (state.currentPlayer === 0) state.turn += 1;

@@ -110,15 +110,16 @@ git push -u origin feature/name
 ## Current scaffold status
 
 Working: 42-territory map, 2–6 player automatic setup, seeded deal,
-reinforcement placement, attack by selecting your territory then an
-enemy neighbor, dice combat/capture, phase buttons, turn log,
-engine rules/tests for fortify paths and card trade values.
+reinforcement placement, attack with dice choice by selecting your
+territory then an enemy neighbor, dice combat/capture, fortify UI
+(select from/to/count, once per turn, connected path only), phase
+enforcement (end turn only from fortify phase), turn log, offline PWA.
 
 Next milestones:
-1. Fortify UI (select from/to/count, one move per turn).
-2. Cards UI (earn on capture, trade sets, forced trade at 5).
-3. Elimination card transfer and win screen polish.
-4. Save/load with `localStorage` and save version.
+1. Cards UI (earn on capture, trade sets, forced trade at 5).
+2. Elimination card transfer and win screen polish.
+3. Save/load with `localStorage`, RNG state, export/import backup.
+4. Mobile map usability: names, larger touch targets, legal highlights.
 5. AI player: heuristics first, then difficulty levels, AI-vs-AI sims.
 6. Prettier territory shapes instead of node circles.
 
@@ -136,5 +137,8 @@ fortify only through connected own territories; card trade values
 - [ ] Reinforce only your own territory; phase changes when done.
 - [ ] Illegal attack (non-neighbor / own territory) is rejected.
 - [ ] Capture moves armies in and leaves at least 1 behind.
-- [ ] End attack, then end turn; next player gets reinforcements.
+- [ ] End attack, fortify once through connected land, then end turn.
+- [ ] Second fortify and self-fortify are rejected.
+- [ ] End turn is disabled until the fortify phase.
+- [ ] Next player gets reinforcements.
 - [ ] Same seed produces the same initial deal.
