@@ -1,0 +1,199 @@
+import { CONTINENTS, TERRITORIES, TERRITORY_IDS } from "./map-data.js";
+import { createGame } from "./game-state.js";
+import { attack, endAttackPhase, endTurn, placeReinforcement, startTurn, validateState } from "./rules.js";
+import { createRng } from "./rng.js";
+
+const svg = document.querySelector("#map");
+const statusEl = document.querySelector("#status");
+const selectedEl = document.querySelector("#selected");
+const logEl = document.querySelector("#log");
+
+let state;
+let rng;
+let selected = null;
+
+function log(message) {
+  state.log.push(message);
+  renderLog();
+}
+
+function renderLog() {
+  logEl.innerHTML = "";
+  for (const entry of state.log.slice(-12).reverse()) {
+    const li = document.createElement("li");
+    li.textContent = entry;
+    logEl.append(li);
+  }
+}
+
+function render() {
+  validateState(state);
+  const player = state.players[state.currentPlayer];
+  statusEl.textContent = state.phase === "gameOver"
+    ? `${state.players[state.winner].name} wins`
+    : `${player.name}: ${state.phase}` +
+      (state.phase === "reinforce" ? `, place ${state.reinforcements}` : "");
+
+  svg.innerHTML = "";
+  const drawnEdges = new Set();
+  for (const id of TERRITORY_IDS) {
+    for (const neighbor of TERRITORIES[id].neighbors) {
+      const key = [id, neighbor].sort().join("|");
+      if (drawnEdges.has(key)) continue;
+      drawnEdges.add(key);
+      // Skip the long Alaska-Kamchatka line across the whole map.
+      if (key === "alaska|kamchatka") continue;
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", TERRITORIES[id].x);
+      line.setAttribute("y1", TERRITORIES[id].y);
+      line.setAttribute("x2", TERRITORIES[neighbor].x);
+      line.setAttribute("y2", TERRITORIES[neighbor].y);
+      line.setAttribute("class", "edge");
+      svg.append(line);
+    }
+  }
+
+  for (const id of TERRITORY_IDS) {
+    const territory = TERRITORIES[id];
+    const owner = state.players[state.territories[id].owner];
+    const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    circle.setAttribute("cx", territory.x);
+    circle.setAttribute("cy", territory.y);
+    circle.setAttribute("r", 24);
+    circle.setAttribute("fill", owner.color);
+    circle.setAttribute("class", `territory${selected === id ? " selected" : ""}`);
+    circle.addEventListener("click", () => onTerritoryClick(id));
+    const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+    title.textContent = `${territory.name}, ${CONTINENTS[territory.continent].name}`;
+    circle.append(title);
+    svg.append(circle);
+
+    const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    label.setAttribute("x", territory.x);
+    label.setAttribute("y", territory.y + 4);
+    label.setAttribute("class", "territory-label");
+    label.textContent = state.territories[id].armies;
+    svg.append(label);
+  }
+  renderLog();
+}
+
+function describe(id) {
+  const territory = TERRITORIES[id];
+  const owner = state.players[state.territories[id].owner];
+  selectedEl.textContent =
+    `${territory.name} (${CONTINENTS[territory.continent].name}): ` +
+    `${owner.name}, ${state.territories[id].armies} armies. ` +
+    `Borders: ${territory.neighbors.map((n) => TERRITORIES[n].name).join(", ")}.`;
+}
+
+function onTerritoryClick(id) {
+  try {
+    if (state.phase === "reinforce") {
+      placeReinforcement(state, id, 1);
+      selected = id;
+      log(`${state.players[state.currentPlayer].name} reinforced ${TERRITORIES[id].name}.`);
+    } else if (state.phase === "attack") {
+      if (!selected || state.territories[id].owner === state.currentPlayer) {
+        selected = id;
+      } else {
+        const from = selected;
+        const dice = Math.min(3, state.territories[from].armies - 1);
+        const result = attack(state, from, id, dice, rng);
+        log(
+          `${TERRITORIES[from].name} attacked ${TERRITORIES[id].name}: ` +
+          `${result.attackerRolls.join(",")} vs ${result.defenderRolls.join(",")}` +
+          (result.captured ? ", captured." : ".")
+        );
+        selected = result.captured ? id : from;
+      }
+    } else {
+      selected = id;
+    }
+    describe(id);
+  } catch (error) {
+    selectedEl.textContent = error.message;
+    selected = id;
+    describe(id);
+    selectedEl.textContent = `${error.message} ${selectedEl.textContent}`;
+  }
+  render();
+}
+
+function newGame() {
+  const count = Number(document.querySelector("#player-count").value);
+  const seed = Number(document.querySelector("#seed").value || 1);
+  const names = ["Red", "Blue", "Green", "Yellow", "Purple", "Orange"].slice(0, count);
+  state = createGame({ playerNames: names, seed });
+  rng = createRng(seed + 1000);
+  selected = null;
+  startTurn(state);
+  selectedEl.textContent = "Click a territory.";
+  render();
+}
+
+document.querySelector("#new-game").addEventListener("click", newGame);
+document.querySelector("#end-attack").addEventListener("click", () => {
+  try {
+    endAttackPhase(state);
+    log("Attack phase ended. Fortify UI is the next milestone; end turn when ready.");
+  } catch (error) {
+    selectedEl.textContent = error.message;
+  }
+  render();
+});
+document.querySelector("#end-turn").addEventListener("click", () => {
+  endTurn(state);
+  selected = null;
+  log(`${state.players[state.currentPlayer].name} to move.`);
+  render();
+});
+
+newGame();
+
+// --- PWA: offline cache + update prompt ---
+// Service workers require HTTPS (GitHub Pages) or localhost. They do
+// not run from file://, which is expected: install from the hosted
+// page once, then the game works offline from the home screen / app.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", async () => {
+    try {
+      const registration = await navigator.serviceWorker.register("./service-worker.js");
+      const updateButton = document.querySelector("#update-app");
+      const showUpdate = (worker) => {
+        updateButton.hidden = false;
+        updateButton.addEventListener("click", () => {
+          worker.postMessage({ type: "SKIP_WAITING" });
+        }, { once: true });
+      };
+      if (registration.waiting) showUpdate(registration.waiting);
+      registration.addEventListener("updatefound", () => {
+        const worker = registration.installing;
+        if (!worker) return;
+        worker.addEventListener("statechange", () => {
+          if (worker.state === "installed" && navigator.serviceWorker.controller) {
+            showUpdate(worker);
+          }
+        });
+      });
+      let reloading = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (reloading) return;
+        reloading = true;
+        window.location.reload();
+      });
+    } catch (error) {
+      console.warn("Service worker registration failed:", error);
+    }
+  });
+}
+
+const offlineStatus = document.querySelector("#offline-status");
+function renderOnlineStatus() {
+  offlineStatus.textContent = navigator.onLine
+    ? "Online. After this load, the game is cached for offline play."
+    : "Offline. Playing from the cached app.";
+}
+window.addEventListener("online", renderOnlineStatus);
+window.addEventListener("offline", renderOnlineStatus);
+renderOnlineStatus();

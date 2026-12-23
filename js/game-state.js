@@ -1,0 +1,65 @@
+import { TERRITORY_IDS } from "./map-data.js";
+import { createRng, shuffle } from "./rng.js";
+
+export const PLAYER_COLORS = ["#c0392b", "#2471a3", "#229954", "#b7950b", "#7d3c98", "#ca6f1e"];
+export const STARTING_ARMIES = { 2: 40, 3: 35, 4: 30, 5: 25, 6: 20 };
+export const SAVE_VERSION = 1;
+
+// Automatic setup for v1: deal territories, 1 army each, then
+// distribute each player's remaining armies randomly (seeded).
+export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1 } = {}) {
+  if (playerNames.length < 2 || playerNames.length > 6) {
+    throw new Error("Risk needs 2 to 6 players.");
+  }
+  const rng = createRng(seed);
+  const players = playerNames.map((name, id) => ({
+    id,
+    name,
+    color: PLAYER_COLORS[id],
+    cards: [],
+    alive: true,
+  }));
+
+  const dealt = shuffle(TERRITORY_IDS, rng);
+  const territories = {};
+  dealt.forEach((territoryId, index) => {
+    territories[territoryId] = { owner: index % players.length, armies: 1 };
+  });
+
+  for (const player of players) {
+    const owned = TERRITORY_IDS.filter((id) => territories[id].owner === player.id);
+    let remaining = STARTING_ARMIES[players.length] - owned.length;
+    while (remaining > 0) {
+      const pick = owned[Math.floor(rng() * owned.length)];
+      territories[pick].armies += 1;
+      remaining -= 1;
+    }
+  }
+
+  return {
+    version: SAVE_VERSION,
+    seed,
+    phase: "reinforce",
+    currentPlayer: 0,
+    players,
+    territories,
+    reinforcements: 0,
+    capturedThisTurn: false,
+    cardTradeCount: 0,
+    turn: 1,
+    winner: null,
+    log: [`New game started with ${players.length} players (seed ${seed}).`],
+  };
+}
+
+export function serializeGame(state) {
+  return JSON.stringify(state);
+}
+
+export function deserializeGame(json) {
+  const state = JSON.parse(json);
+  if (state.version !== SAVE_VERSION) {
+    throw new Error(`Unsupported save version: ${state.version}`);
+  }
+  return state;
+}

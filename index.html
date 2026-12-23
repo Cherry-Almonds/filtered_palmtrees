@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Risk Game</title>
+  <meta name="description" content="Offline Risk-style strategy game for 2 to 6 players.">
+  <meta name="theme-color" content="#17202a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Risk">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header>
+    <h1>Risk Game</h1>
+    <p id="status">Loading…</p>
+  </header>
+
+  <main>
+    <section class="map-wrap" aria-label="Game map">
+      <svg id="map" viewBox="0 0 1000 620" role="img" aria-label="World map with 42 territories"></svg>
+    </section>
+
+    <aside>
+      <label>
+        Players
+        <select id="player-count">
+          <option value="2">2</option>
+          <option value="3" selected>3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+          <option value="6">6</option>
+        </select>
+      </label>
+      <label>
+        Seed
+        <input id="seed" type="number" value="42">
+      </label>
+      <button id="new-game" type="button">New game</button>
+      <button id="end-attack" type="button">End attack phase</button>
+      <button id="end-turn" type="button">End turn</button>
+      <button id="update-app" type="button" hidden>Update available — reload</button>
+      <p id="offline-status" class="hint"></p>
+
+      <h2>Selected</h2>
+      <p id="selected">Click a territory.</p>
+      <p class="hint">
+        Scaffold build: map, setup, reinforcements, attack by selecting
+        your territory then an enemy neighbor, and phase buttons work.
+        Fortify UI, cards UI, and AI are next milestones.
+      </p>
+
+      <h2>Log</h2>
+      <ol id="log"></ol>
+    </aside>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
