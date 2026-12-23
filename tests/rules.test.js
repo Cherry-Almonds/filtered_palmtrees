@@ -6,6 +6,7 @@ import {
   attack,
   calculateReinforcements,
   cardTradeValue,
+  endTurn,
   fortify,
   hasFortifyPath,
   isValidCardSet,
@@ -116,4 +117,55 @@ test("card sets and escalating trade values", () => {
   assert.equal(isValidCardSet([{ type: "infantry" }, { type: "cavalry" }, { type: "artillery" }]), true);
   assert.equal(isValidCardSet([{ type: "infantry" }, { type: "infantry" }, { type: "cavalry" }]), false);
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(cardTradeValue), [4, 6, 8, 10, 12, 15, 20]);
+});
+
+test("fortify is once per turn and cannot target itself", () => {
+  const state = freshGame();
+  state.phase = "fortify";
+  state.currentPlayer = 0;
+  state.fortifiedThisTurn = false;
+  state.territories.alaska = { owner: 0, armies: 5 };
+  state.territories.alberta = { owner: 0, armies: 1 };
+  assert.throws(() => fortify(state, "alaska", "alaska", 1), /different territory/);
+  fortify(state, "alaska", "alberta", 2);
+  assert.throws(() => fortify(state, "alaska", "alberta", 1), /already fortified/);
+});
+
+test("end turn is blocked until the fortify phase", () => {
+  const state = freshGame();
+  startTurn(state);
+  assert.equal(state.phase, "reinforce");
+  assert.throws(() => endTurn(state), /before ending your turn/);
+  state.phase = "attack";
+  assert.throws(() => endTurn(state), /before ending your turn/);
+  state.phase = "fortify";
+  endTurn(state);
+  assert.equal(state.currentPlayer, 1);
+  assert.equal(state.phase, "reinforce");
+  assert.equal(state.fortifiedThisTurn, false);
+});
+
+test("capture move count is chosen and validated before mutation", () => {
+  const state = freshGame();
+  state.phase = "attack";
+  state.currentPlayer = 0;
+  state.territories.alaska = { owner: 0, armies: 6 };
+  state.territories.kamchatka = { owner: 1, armies: 1 };
+  assert.throws(
+    () => attack(state, "alaska", "kamchatka", 1, createRng(1),
+                 { attacker: [6], defender: [1] }, 99),
+    /Move 1 to 5 armies/
+  );
+  // Failed validation must not have applied the attack.
+  assert.equal(state.territories.alaska.armies, 6);
+  assert.equal(state.territories.kamchatka.owner, 1);
+  assert.equal(state.territories.kamchatka.armies, 1);
+
+  const result = attack(state, "alaska", "kamchatka", 1, createRng(1),
+                        { attacker: [6], defender: [1] }, 4);
+  assert.equal(result.captured, true);
+  assert.equal(result.movedArmies, 4);
+  assert.equal(state.territories.alaska.armies, 2);
+  assert.equal(state.territories.kamchatka.armies, 4);
+  validateState(state);
 });

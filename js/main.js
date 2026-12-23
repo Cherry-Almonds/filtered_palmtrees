@@ -1,6 +1,6 @@
 import { CONTINENTS, TERRITORIES, TERRITORY_IDS } from "./map-data.js";
 import { createGame } from "./game-state.js";
-import { attack, endAttackPhase, endTurn, placeReinforcement, startTurn, validateState } from "./rules.js";
+import { attack, endAttackPhase, endTurn, fortify, placeReinforcement, startTurn, validateState } from "./rules.js";
 import { createRng } from "./rng.js";
 
 const svg = document.querySelector("#map");
@@ -75,6 +75,8 @@ function render() {
     label.textContent = state.territories[id].armies;
     svg.append(label);
   }
+  document.querySelector("#end-attack").disabled = state.phase !== "attack";
+  document.querySelector("#end-turn").disabled = state.phase !== "fortify";
   renderLog();
 }
 
@@ -98,7 +100,8 @@ function onTerritoryClick(id) {
         selected = id;
       } else {
         const from = selected;
-        const dice = Math.min(3, state.territories[from].armies - 1);
+        const chosenDice = Number(document.querySelector("#attack-dice").value);
+        const dice = Math.min(chosenDice, state.territories[from].armies - 1);
         const result = attack(state, from, id, dice, rng);
         log(
           `${TERRITORIES[from].name} attacked ${TERRITORIES[id].name}: ` +
@@ -106,6 +109,17 @@ function onTerritoryClick(id) {
           (result.captured ? ", captured." : ".")
         );
         selected = result.captured ? id : from;
+      }
+    } else if (state.phase === "fortify") {
+      if (!selected || state.territories[selected].owner !== state.currentPlayer || selected === id) {
+        selected = id;
+      } else {
+        const from = selected;
+        const count = Number(document.querySelector("#fortify-count").value);
+        fortify(state, from, id, count);
+        log(`${state.players[state.currentPlayer].name} fortified ${count} ` +
+            `arm${count === 1 ? "y" : "ies"} from ${TERRITORIES[from].name} to ${TERRITORIES[id].name}.`);
+        selected = id;
       }
     } else {
       selected = id;
@@ -136,16 +150,21 @@ document.querySelector("#new-game").addEventListener("click", newGame);
 document.querySelector("#end-attack").addEventListener("click", () => {
   try {
     endAttackPhase(state);
-    log("Attack phase ended. Fortify UI is the next milestone; end turn when ready.");
+    selected = null;
+    log("Attack phase ended. Fortify once, or end your turn.");
   } catch (error) {
     selectedEl.textContent = error.message;
   }
   render();
 });
 document.querySelector("#end-turn").addEventListener("click", () => {
-  endTurn(state);
-  selected = null;
-  log(`${state.players[state.currentPlayer].name} to move.`);
+  try {
+    endTurn(state);
+    selected = null;
+    log(`${state.players[state.currentPlayer].name} to move.`);
+  } catch (error) {
+    selectedEl.textContent = error.message;
+  }
   render();
 });
 

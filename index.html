@@ -42,6 +42,18 @@
         <input id="seed" type="number" value="42">
       </label>
       <button id="new-game" type="button">New game</button>
+      <label>
+        Attack dice
+        <select id="attack-dice">
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3" selected>3 (or max available)</option>
+        </select>
+      </label>
+      <label>
+        Fortify armies to move
+        <input id="fortify-count" type="number" min="1" value="1">
+      </label>
       <button id="end-attack" type="button">End attack phase</button>
       <button id="end-turn" type="button">End turn</button>
       <button id="update-app" type="button" hidden>Update available — reload</button>
@@ -50,9 +62,11 @@
       <h2>Selected</h2>
       <p id="selected">Click a territory.</p>
       <p class="hint">
-        Scaffold build: map, setup, reinforcements, attack by selecting
-        your territory then an enemy neighbor, and phase buttons work.
-        Fortify UI, cards UI, and AI are next milestones.
+        Reinforce by clicking your territory. Attack by selecting your
+        territory, choosing dice, then clicking an enemy neighbor.
+        Fortify by ending the attack phase, selecting your territory,
+        setting armies to move, then clicking another of your
+        territories connected through your land. Cards and AI are next.
       </p>
 
       <h2>Log</h2>

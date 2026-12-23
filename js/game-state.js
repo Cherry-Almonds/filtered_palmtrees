@@ -45,6 +45,7 @@ export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1 } 
     territories,
     reinforcements: 0,
     capturedThisTurn: false,
+    fortifiedThisTurn: false,
     cardTradeCount: 0,
     turn: 1,
     winner: null,
