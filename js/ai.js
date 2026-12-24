@@ -179,6 +179,8 @@ export function chooseAttack(state, playerId, rng = null) {
       const easyTarget = to.armies <= 2 ? 6 : to.armies <= 4 ? 3 : 0;
       const leaderTerritories = Math.max(
         ...state.players.map((_, index) => ownedTerritories(state, index).length));
+      const enemyIncome = Math.floor(ownedTerritories(state, to.owner).length / 3);
+      const incomeTarget = enemyIncome >= 6 ? 4 : 0;
       const leaderTarget = ownedTerritories(state, to.owner).length === leaderTerritories
         && to.owner !== playerId ? 4 : 0;
       const strategist = (state.players[playerId]?.aiDifficulty ?? state.aiDifficulty) === "hard"
@@ -186,7 +188,7 @@ export function chooseAttack(state, playerId, rng = null) {
           + enemyContinentPath * enemyProgress.bonus * 2
           - exposedAfterCapture * 0.8
           + (state.players[to.owner].cards.length >= 4 ? 5 : 0)
-          + sabotage * 0.5 + easyTarget * 0.5 + leaderTarget * 2
+          + sabotage * 0.5 + easyTarget * 0.5 + leaderTarget * 2 + incomeTarget
         : 0;
       const score = margin * 2 + odds * 14 + strategist
         + (completesContinent ? (12 + progress.bonus) * config.continentWeight : 0)
