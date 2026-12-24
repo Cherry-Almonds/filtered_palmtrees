@@ -429,6 +429,20 @@ function renderPlayers() {
       `${stats.eliminations ?? 0} eliminations · ` +
       `${stats.setsTraded ?? 0} sets traded · ` +
       `${stats.cardsEarned ?? 0} cards earned.`;
+    const history = state.history ?? [];
+    const maxTurn = Math.max(1, ...history.map((h) => h.turn));
+    const maxCount = Math.max(1, ...history.flatMap((h) => h.counts));
+    const lines = state.players.map((player) => {
+      const points = history.map((h) =>
+        `${20 + (h.turn / maxTurn) * 460},${170 - (h.counts[player.id] / maxCount) * 150}`).join(" ");
+      return `<polyline points="${points}" fill="none" stroke="${player.color}" stroke-width="3"/>` +
+        `<text x="24" y="${18 + player.id * 16}" fill="${player.color}" font-size="12">${player.name}</text>`;
+    }).join("");
+    document.querySelector("#territory-graph").innerHTML =
+      `<svg viewBox="0 0 500 190" role="img" aria-label="Territories over time">` +
+      `<line x1="20" y1="170" x2="480" y2="170" stroke="#fff"/>` +
+      `<line x1="20" y1="20" x2="20" y2="170" stroke="#fff"/>${lines}` +
+      `<text x="430" y="188" fill="#fff" font-size="11">Turn</text></svg>`;
     winPanel.hidden = false;
   } else {
     winPanel.hidden = true;
@@ -446,9 +460,12 @@ function portraitSvg(owner) {
   ];
   const order = themes.map((theme, index) => ({ theme, key: (state.seed * (index + 3)) % 97 }))
     .sort((a, b) => a.key - b.key).map((entry) => entry.theme);
-  const theme = order[owner.id % order.length];
+  const chosen = Number(document.querySelector("#your-portrait")?.value ?? 3);
+  const theme = owner.id === 0 && !owner.isAI
+    ? themes[chosen]
+    : order.filter((entry) => entry !== themes[chosen])[owner.id % 5] ?? order[owner.id % order.length];
   return `<svg viewBox="0 0 64 64" role="img" aria-label="${theme.name} portrait">` +
-    `<circle cx="32" cy="32" r="30" fill="#ffffff"/>` +
+    `<ellipse cx="34" cy="60" rx="18" ry="4" fill="rgba(0,0,0,0.25)"/>` + `<circle cx="32" cy="32" r="30" fill="#ffffff"/>` +
     `<path d="M20 58 Q20 42 32 42 Q44 42 44 58" fill="#ffffff" stroke="#111" stroke-width="3"/>` + `<rect x="24" y="48" width="16" height="5" fill="${owner.color}"/>` +
     `<circle cx="32" cy="28" r="17" fill="#ffffff" stroke="#111" stroke-width="3"/>` +
     `<circle cx="26" cy="29" r="2" fill="#222"/><circle cx="38" cy="29" r="2" fill="#222"/>` +

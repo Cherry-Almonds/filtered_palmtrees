@@ -17,7 +17,7 @@
 </head>
 <body>
   <header>
-    <h1>Risk Game <span id="build-version">v0.27.5</span></h1>
+    <h1>Risk Game <span id="build-version">v0.28.0</span></h1>
     <p id="status">Loading…</p>
     <ol id="phase-indicator" aria-label="Turn phases">
       <li data-phase="reinforce">Reinforce</li>
@@ -153,6 +153,7 @@
         <div class="popup-card">
           <h2 id="win-title">Game over</h2>
           <p id="win-stats"></p>
+          <div id="territory-graph" aria-label="Territory timeline graph"></div>
           <button id="play-again" type="button">Play again</button>
           <button id="dismiss-win" type="button">View map</button>
         </div>
@@ -197,6 +198,17 @@
           <label>Player 6 name <input id="player-name-5" type="text" value="Orange"></label>
           <label>Player 6 color <input id="player-color-5" type="color" value="#ca6f1e"></label>
         </details>
+        <label>
+          Your portrait theme
+          <select id="your-portrait">
+            <option value="0">Samurai</option>
+            <option value="1">French 1800s</option>
+            <option value="2">German WWI</option>
+            <option value="3" selected>American</option>
+            <option value="4">British</option>
+            <option value="5">Roman</option>
+          </select>
+        </label>
         <label>
           Game mode
           <select id="game-mode">

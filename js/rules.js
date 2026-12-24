@@ -349,6 +349,14 @@ export function endAttackPhase(state) {
   return state;
 }
 
+export function recordHistory(state) {
+  state.history ??= [];
+  const counts = state.players.map((player) =>
+    Object.values(state.territories).filter((t) => t.owner === player.id).length);
+  state.history.push({ turn: state.turn, counts });
+  return state;
+}
+
 export function endTurn(state, rng = null) {
   if (state.phase === "gameOver") return state;
   if (state.phase !== "fortify") {
@@ -361,6 +369,7 @@ export function endTurn(state, rng = null) {
     ensureStats(state);
     state.stats[state.currentPlayer].cardsEarned += 1;
   }
+  recordHistory(state);
   do {
     state.currentPlayer = (state.currentPlayer + 1) % state.players.length;
     if (state.currentPlayer === 0) state.turn += 1;
