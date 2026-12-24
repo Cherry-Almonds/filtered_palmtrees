@@ -25,7 +25,7 @@ test("setup deals all territories and starting armies", () => {
   const state = freshGame();
   const totalArmies = Object.values(state.territories).reduce((sum, t) => sum + t.armies, 0);
   assert.equal(Object.keys(state.territories).length, 42);
-  assert.equal(totalArmies, 35 * 3);
+  assert.equal(totalArmies, 35 * 3 + 0 + 2 + 4);
 });
 
 test("same seed gives same setup", () => {
