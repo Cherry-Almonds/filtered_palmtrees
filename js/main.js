@@ -655,7 +655,10 @@ document.querySelector("#confirm-ok").addEventListener("click", () => {
       log(`${TERRITORIES[config.from].name} attacked ${TERRITORIES[config.to].name}: ` +
           `${result.attackerRolls.join(",")} vs ${result.defenderRolls.join(",")}` +
           (result.captured ? ", captured." : "."));
+      // Persistent attack session: keep the attacking front selected
+      // until the player ends the attack phase or it can no longer attack.
       selected = result.captured ? config.to : config.from;
+      if (state.territories[selected].armies < 2) selected = config.from;
       closeConfirm();
       if (state.pendingCapture) {
         const pending = state.pendingCapture;

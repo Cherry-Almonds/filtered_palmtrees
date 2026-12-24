@@ -307,11 +307,12 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
   background: rgba(23,32,42,0.94);
   border: 2px solid #f9e79f;
   border-radius: 16px;
-  padding: 0.8rem 1.1rem;
+  padding: 0.45rem 0.6rem;
   text-align: center;
   pointer-events: none;
   animation: battle-pop 240ms ease-out;
-  min-width: 240px;
+  width: min(230px, 52vw);
+  font-size: 0.82rem;
 }
 @keyframes battle-pop {
   from { transform: translateY(8px); opacity: 0; }
@@ -377,3 +378,16 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 /* Europe defined on the main map instead of a blocking inset. */
 .territory.europe-main { stroke: #fdfefe; stroke-width: 2.4; }
 .continent-border { stroke-width: 2; opacity: 0.55; }
+
+/* Compact battle result: readable, does not cover South America. */
+#battle-overlay { bottom: 0.6rem; left: 0.6rem; }
+#battle-overlay p { margin: 0.15rem 0; }
+.battle-dice { display: flex; gap: 0.6rem; justify-content: center; }
+.territory.selected { stroke: #ffffff; stroke-width: 5; fill-opacity: 1; }
+.territory.legal-target {
+  stroke: #f9e79f; stroke-width: 4; fill-opacity: 1;
+  animation: target-pulse 1s ease-in-out infinite alternate;
+}
+@keyframes target-pulse {
+  from { stroke-width: 3; } to { stroke-width: 6; }
+}
