@@ -1,5 +1,5 @@
 import { CONTINENTS, TERRITORIES, TERRITORY_IDS, territoriesInContinent } from "./map-data.js";
-import { rollDice } from "./rng.js";
+import { rollDice, shuffle } from "./rng.js";
 
 // Engine rules. UI and AI both call these; neither edits state directly.
 // Illegal actions throw an Error with a player-readable message.
@@ -33,7 +33,15 @@ export function startTurn(state) {
 }
 
 export function placeReinforcement(state, territoryId, count = 1) {
-  if (state.phase !== "reinforce") throw new Error("You can only place armies in the reinforce phase.");
+  // Normally reinforce phase only. Exception: armies from a forced
+  // mid-turn card trade (6+ cards after an elimination) are placed
+  // immediately, during the attack phase.
+  if (state.phase !== "reinforce" && state.reinforcements === 0) {
+    throw new Error("You can only place armies in the reinforce phase.");
+  }
+  if (state.phase === "reinforce" && state.players[state.currentPlayer].cards.length >= 5) {
+    throw new Error("You have 5 or more cards: trade a set before placing armies.");
+  }
   if (count < 1) throw new Error("Place at least 1 army.");
   if (count > state.reinforcements) throw new Error("Not enough reinforcements left.");
   const territory = state.territories[territoryId];
@@ -41,12 +49,15 @@ export function placeReinforcement(state, territoryId, count = 1) {
   if (territory.owner !== state.currentPlayer) throw new Error("You can only reinforce your own territory.");
   territory.armies += count;
   state.reinforcements -= count;
-  if (state.reinforcements === 0) state.phase = "attack";
+  if (state.reinforcements === 0 && state.phase === "reinforce") state.phase = "attack";
   return state;
 }
 
 export function validateAttack(state, fromId, toId, diceCount) {
   if (state.phase !== "attack") throw new Error("You can only attack in the attack phase.");
+  if (state.players[state.currentPlayer].cards.length >= 6) {
+    throw new Error("You have 6 or more cards: trade sets until you hold 4 or fewer before attacking again.");
+  }
   const from = state.territories[fromId];
   const to = state.territories[toId];
   if (!from || !to) throw new Error("Unknown territory.");
@@ -79,6 +90,8 @@ export function attack(state, fromId, toId, diceCount, rng, diceOverride = null,
   const toArmiesAfter = state.territories[toId].armies - defenderLosses;
   const captured = toArmiesAfter === 0;
   let move = 0;
+  let eliminatedPlayer = null;
+  let transferredCards = 0;
   if (captured) {
     const maxMove = fromArmiesAfter - 1;
     const minMove = Math.min(diceCount, maxMove);
@@ -98,10 +111,15 @@ export function attack(state, fromId, toId, diceCount, rng, diceOverride = null,
     state.capturedThisTurn = true;
     if (ownedTerritories(state, previousOwner).length === 0) {
       state.players[previousOwner].alive = false;
+      eliminatedPlayer = previousOwner;
+      transferredCards = state.players[previousOwner].cards.length;
+      state.players[state.currentPlayer].cards.push(...state.players[previousOwner].cards);
+      state.players[previousOwner].cards = [];
     }
     checkWinner(state);
   }
-  return { attackerRolls, defenderRolls, attackerLosses, defenderLosses, captured, movedArmies: move };
+  return { attackerRolls, defenderRolls, attackerLosses, defenderLosses, captured,
+           movedArmies: move, eliminatedPlayer, transferredCards };
 }
 
 export function hasFortifyPath(state, fromId, toId) {
@@ -149,10 +167,71 @@ export function cardTradeValue(tradeCount) {
 export function isValidCardSet(cards) {
   if (cards.length !== 3) return false;
   const types = cards.map((card) => card.type);
+  if (types.some((type) => !["infantry", "cavalry", "artillery", "wild"].includes(type))) return false;
   const wilds = types.filter((type) => type === "wild").length;
   const nonWild = types.filter((type) => type !== "wild");
   if (wilds >= 1) return true;
   return new Set(nonWild).size === 1 || new Set(nonWild).size === 3;
+}
+
+export function findCardSets(hand) {
+  const sets = [];
+  for (let i = 0; i < hand.length; i += 1) {
+    for (let j = i + 1; j < hand.length; j += 1) {
+      for (let k = j + 1; k < hand.length; k += 1) {
+        if (isValidCardSet([hand[i], hand[j], hand[k]])) {
+          sets.push([hand[i].id, hand[j].id, hand[k].id]);
+        }
+      }
+    }
+  }
+  return sets;
+}
+
+// Trade a set of 3 cards for escalating armies, added to the current
+// player's reinforcements. Allowed in the reinforce phase, or in any
+// phase while holding 6+ cards after an elimination (forced trade).
+// Classic territory bonus: +2 armies directly on one traded territory
+// the player owns, at most once per set.
+export function tradeCards(state, cardIds) {
+  const player = state.players[state.currentPlayer];
+  const forced = player.cards.length >= 6;
+  if (state.phase !== "reinforce" && !forced) {
+    throw new Error("Trade cards in the reinforce phase.");
+  }
+  if (!Array.isArray(cardIds) || cardIds.length !== 3 || new Set(cardIds).size !== 3) {
+    throw new Error("Select exactly 3 different cards to trade.");
+  }
+  const cards = cardIds.map((id) => player.cards.find((card) => card.id === id));
+  if (cards.some((card) => !card)) throw new Error("Those cards are not in your hand.");
+  if (!isValidCardSet(cards)) {
+    throw new Error("Not a valid set: three of a kind, one of each, or any set with a wild.");
+  }
+  player.cards = player.cards.filter((card) => !cardIds.includes(card.id));
+  state.discard.push(...cards);
+  const armies = cardTradeValue(state.cardTradeCount);
+  state.cardTradeCount += 1;
+  state.reinforcements += armies;
+  let bonusTerritory = null;
+  for (const card of cards) {
+    if (card.territoryId && state.territories[card.territoryId].owner === state.currentPlayer) {
+      bonusTerritory = card.territoryId;
+      state.territories[card.territoryId].armies += 2;
+      break;
+    }
+  }
+  return { armies, bonusTerritory, nextTradeValue: cardTradeValue(state.cardTradeCount) };
+}
+
+export function drawCard(state, playerId, rng) {
+  if (state.deck.length === 0 && state.discard.length > 0) {
+    state.deck = shuffle(state.discard, rng);
+    state.discard = [];
+  }
+  if (state.deck.length === 0) return null;
+  const card = state.deck.pop();
+  state.players[playerId].cards.push(card);
+  return card;
 }
 
 export function checkWinner(state) {
@@ -170,11 +249,14 @@ export function endAttackPhase(state) {
   return state;
 }
 
-export function endTurn(state) {
+export function endTurn(state, rng = null) {
   if (state.phase === "gameOver") return state;
   if (state.phase !== "fortify") {
     throw new Error("Finish reinforcing and attacking, then end the attack phase before ending your turn.");
   }
+  state.lastCardDrawn = state.capturedThisTurn
+    ? drawCard(state, state.currentPlayer, rng ?? Math.random)
+    : null;
   do {
     state.currentPlayer = (state.currentPlayer + 1) % state.players.length;
     if (state.currentPlayer === 0) state.turn += 1;
@@ -193,6 +275,17 @@ export function validateState(state) {
       if (!Number.isInteger(territory.armies) || territory.armies < 1) {
         errors.push(`${id} must have at least 1 army`);
       }
+    }
+  }
+  if (state.deck && state.discard) {
+    const allCards = [
+      ...state.deck,
+      ...state.discard,
+      ...state.players.flatMap((player) => player.cards),
+    ];
+    if (allCards.length !== 44) errors.push(`Cards must total 44, found ${allCards.length}`);
+    if (new Set(allCards.map((card) => card.id)).size !== allCards.length) {
+      errors.push("Duplicate cards in deck, discard, or hands");
     }
   }
   if (!state.players[state.currentPlayer]?.alive && state.phase !== "gameOver") {
