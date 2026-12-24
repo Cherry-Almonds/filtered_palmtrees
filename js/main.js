@@ -69,10 +69,10 @@ function render() {
       <feDropShadow dx="0" dy="3" stdDeviation="3" flood-opacity="0.45"/>
     </filter>`;
   svg.append(defs);
-  svg.append(make("rect", { x: 0, y: 0, width: 1000, height: 620, fill: "url(#ocean)" }));
+  svg.append(make("rect", { x: 0, y: 0, width: 1200, height: 620, fill: "url(#ocean)" }));
   for (let y = 80; y < 620; y += 80) {
     svg.append(make("line", {
-      x1: 0, y1: y, x2: 1000, y2: y, class: "ocean-line",
+      x1: 0, y1: y, x2: 1200, y2: y, class: "ocean-line",
     }));
   }
 
@@ -148,7 +148,7 @@ function render() {
   }
 
   // Alaska-Kamchatka wrap-around markers at the map edges.
-  for (const [x, text] of [[18, "← Kamchatka"], [982, "Alaska →"]]) {
+  for (const [x, text] of [[55, "← Kamchatka"], [1145, "Alaska →"]]) {
     const marker = make("text", { x, y: 155, class: "wrap-marker" });
     marker.textContent = text;
     svg.append(marker);
@@ -518,7 +518,7 @@ document.querySelector("#toggle-log").addEventListener("click", () => {
   togglePanel("#log-panel", "#toggle-log");
 });
 
-const MAP_W = 1000;
+const MAP_W = 1200;
 const MAP_H = 620;
 let view = { x: 0, y: 0, w: MAP_W, h: MAP_H };
 function applyView() {

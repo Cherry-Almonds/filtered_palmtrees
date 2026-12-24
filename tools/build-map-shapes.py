@@ -25,7 +25,7 @@ from shapely.ops import unary_union
 
 ROOT = Path(__file__).resolve().parent.parent
 LON_MIN, LON_MAX, LAT_TOP, LAT_BOTTOM = -180, 180, 84, -58
-W, H = 1000, 620
+W, H = 1200, 620
 
 
 def load(path, name_key):
@@ -270,9 +270,32 @@ SHORT_LABELS = {
 }
 
 
+# Robinson projection coefficients (fx, fy) every 5 degrees of latitude.
+ROBINSON = [
+    (1.0000, 0.0000), (0.9986, 0.0620), (0.9954, 0.1240), (0.9900, 0.1860),
+    (0.9822, 0.2480), (0.9730, 0.3100), (0.9600, 0.3720), (0.9427, 0.4340),
+    (0.9216, 0.4958), (0.8962, 0.5571), (0.8679, 0.6176), (0.8350, 0.6769),
+    (0.7986, 0.7346), (0.7597, 0.7903), (0.7186, 0.8435), (0.6732, 0.8936),
+    (0.6213, 0.9394), (0.5722, 0.9761), (0.5322, 1.0000),
+]
+
+
 def project(lon, lat):
-    x = (lon - LON_MIN) / (LON_MAX - LON_MIN) * W
-    y = (LAT_TOP - lat) / (LAT_TOP - LAT_BOTTOM) * H
+    """Robinson projection: pleasing, familiar world-map dimensions
+    instead of the stretched/smushed equirectangular look."""
+    import math
+    lat = max(-90, min(90, lat))
+    index = abs(lat) / 5
+    lower = min(int(index), len(ROBINSON) - 2)
+    frac = index - lower
+    fx = ROBINSON[lower][0] + (ROBINSON[lower + 1][0] - ROBINSON[lower][0]) * frac
+    fy = ROBINSON[lower][1] + (ROBINSON[lower + 1][1] - ROBINSON[lower][1]) * frac
+    if lat < 0:
+        fy = -fy
+    # X range about +-2.666, Y range about +-1.3523.
+    scale = 225
+    x = W / 2 + 0.8487 * fx * math.radians(lon) * scale
+    y = H / 2 - 1.3523 * fy * scale
     return round(x, 1), round(y, 1)
 
 
@@ -315,20 +338,17 @@ def geom_path(geom):
 
 
 def boundary_path(geom):
-    boundary = geom.boundary
-    lines = boundary.geoms if boundary.geom_type.startswith("Multi") else [boundary]
+    """Outline only: buffer the continent union slightly so nearby
+    islands merge, then keep exterior rings of meaningful size.
+    No internal territory borders, no per-island gold fill lines."""
+    outline = geom.buffer(0.7).simplify(0.3, preserve_topology=True)
+    parts = outline.geoms if outline.geom_type == "MultiPolygon" else [outline]
     paths = []
-    for line in lines:
-        if line.geom_type not in ("LineString", "LinearRing"):
+    for part in parts:
+        if part.geom_type != "Polygon" or part.area < 12:
             continue
-        pts = [project(lon, lat) for lon, lat in line.coords]
-        deduped = [pts[0]]
-        for pt in pts[1:]:
-            if pt != deduped[-1]:
-                deduped.append(pt)
-        if len(deduped) >= 2:
-            paths.append("M" + "L".join(f"{x},{y}" for x, y in deduped))
-    return "".join(paths)
+        paths.append(ring_path(part.exterior.coords))
+    return "".join(p for p in paths if p)
 
 
 def main():
@@ -350,7 +370,7 @@ def main():
     out.append("// Territory geometry derived from Natural Earth public-domain")
     out.append("// geography (ne_50m_admin_0_countries, ne_110m_admin_1).")
     out.append("// Regenerate with tools/build-map-shapes.py. Paths are SVG")
-    out.append("// path data in a 1000 x 620 viewBox, equirectangular projection.")
+    out.append("// path data in a 1200 x 620 viewBox, Robinson projection.")
     out.append("")
     out.append("export const TERRITORY_PATHS = {")
     for tid, geom in terr.items():
@@ -365,9 +385,9 @@ def main():
     out.append("")
     out.append("export const SHORT_LABELS = " + json.dumps(SHORT_LABELS, indent=2) + ";")
     out.append("")
-    out.append("// Continent borders are the exact union boundary of the")
-    out.append("// continent's territory geometries, so they follow the")
-    out.append("// territory lines. Gold until claimed, then owner color.")
+    out.append("// Continent borders outline the continent landmass only")
+    out.append("// (buffered union exterior, no internal territory lines).")
+    out.append("// Gold until claimed, then the claiming player's color.")
     out.append("export const CONTINENT_BORDERS = {")
     for continent_id, ids in CONTINENT_OF.items():
         union = clean(unary_union([terr[tid] for tid in ids]))

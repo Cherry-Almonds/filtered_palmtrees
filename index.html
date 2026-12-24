@@ -28,7 +28,7 @@
 
   <main>
     <section class="map-wrap" aria-label="Game map">
-      <svg id="map" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet"
+      <svg id="map" viewBox="0 0 1200 620" preserveAspectRatio="xMidYMid meet"
            role="img" aria-label="World map with 42 territories"></svg>
 
       <div class="map-controls map-controls-top" aria-label="Turn controls">
@@ -55,7 +55,6 @@
       </div>
 
       <p id="selected" class="selected-bar">Click a territory. Drag to pan, scroll or pinch to zoom.</p>
-      <button id="update-app" type="button" hidden>Update available — reload</button>
       <p id="offline-status" class="hint offline-status"></p>
 
       <div id="players-popup" class="popup" hidden role="dialog" aria-label="Players">
@@ -111,6 +110,7 @@
           Seed (optional, for testing)
           <input id="seed" type="number" placeholder="Blank = random setup">
         </label>
+        <button id="update-app" type="button" hidden>Update available — reload</button>
         <button id="new-game" type="button">New game</button>
         <button id="export-save" type="button">Export save</button>
         <label>

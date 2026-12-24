@@ -142,11 +142,10 @@ svg:active { cursor: grabbing; }
   pointer-events: none;
 }
 #update-app {
-  position: absolute;
-  right: 0.5rem;
-  bottom: 3.4rem;
-  width: auto;
-  z-index: 4;
+  /* Lives inside the collapsible Settings panel, never overlays the map. */
+  background: #f9e79f;
+  color: #17202a;
+  font-weight: 700;
 }
 .offline-status {
   position: absolute;

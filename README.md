@@ -125,7 +125,8 @@ players/elimination/win popups over the map, collapsible settings and
 log, all players' cards in a bottom bar, real world-map territory geometry derived from Natural Earth
 public-domain data (countries grouped/split into the 42 territories,
 regenerate with `tools/build-map-shapes.py`), visible names, continent
-borders following the exact territory lines (gold until claimed, then
+Robinson projection for accurate, pleasing continent dimensions,
+continent outline borders only, no internal gold lines (gold until claimed, then
 the claiming player's color) with bonus labels, ocean gradient,
 random territory/unit setup by default with optional seed for
 testing, offline PWA.

@@ -24,7 +24,7 @@ test("every territory has real-map path geometry inside the viewBox", () => {
     const pts = pathPoints(TERRITORY_PATHS[id]);
     assert.ok(pts.length >= 10, `${id} path needs real coastline detail`);
     for (const [x, y] of pts) {
-      assert.ok(x >= 0 && x <= 1000, `${id} x in viewBox`);
+      assert.ok(x >= 0 && x <= 1200, `${id} x in viewBox`);
       assert.ok(y >= 0 && y <= 620, `${id} y in viewBox`);
     }
     const anchor = TERRITORY_ANCHORS[id];
@@ -45,12 +45,20 @@ test("continent borders follow territory lines and carry bonuses", () => {
     assert.ok(pathPoints(border.path).length >= 20,
               `${continentId} border follows territory lines`);
     assert.ok(continent.bonus > 0, `${continentId} bonus`);
-    assert.ok(border.labelX >= 0 && border.labelX <= 1000);
+    assert.ok(border.labelX >= 0 && border.labelX <= 1200);
     assert.ok(border.labelY >= 0 && border.labelY <= 620);
   }
   const main = readFileSync(join(root, "js/main.js"), "utf8");
   assert.match(main, /claimed \? state\.players\[\[\.\.\.owners\]\[0\]\]\.color : "#f9e79f"/,
                "border is gold until claimed, then owner color");
+});
+
+test("update button lives in the collapsible settings panel", () => {
+  const html = readFileSync(join(root, "index.html"), "utf8");
+  const settingsStart = html.indexOf('id="settings-panel"');
+  const updateAt = html.indexOf('id="update-app"');
+  assert.ok(settingsStart !== -1 && updateAt > settingsStart,
+            "update button inside settings panel, not overlaying the map");
 });
 
 test("seed is optional: blank means random setup, entered seed reproduces", () => {
