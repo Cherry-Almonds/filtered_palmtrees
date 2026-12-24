@@ -415,6 +415,9 @@ function renderPlayers() {
       `${state.players[playerId].name} was eliminated by ` +
       `${state.players[byPlayerId].name} on turn ${turn}.`;
     banner.hidden = false;
+    if (state.players[playerId].isAI) {
+      setTimeout(() => { banner.hidden = true; }, 2500);
+    }
   } else {
     banner.hidden = true;
   }

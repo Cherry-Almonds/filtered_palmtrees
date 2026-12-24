@@ -458,3 +458,22 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
   background: #17202a; border: 2px solid #f9e79f; border-radius: 12px;
   padding: 1rem; max-width: min(520px, 92vw);
 }
+
+/* Sleek militaristic settings */
+#settings-panel {
+  background: linear-gradient(160deg, #10161d, #1c2733);
+  border: 2px solid #8a7d3b; border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.65);
+  color: #e8e3d3; text-transform: uppercase; letter-spacing: 0.04em;
+}
+#settings-panel h2 { color: #d4af37; letter-spacing: 0.18em; }
+#settings-panel label { font-size: 0.78rem; font-weight: 700; }
+#settings-panel select, #settings-panel input {
+  background: #0d1319; color: #f2ead2; border: 1px solid #8a7d3b;
+  border-radius: 6px; padding: 0.35rem;
+}
+#settings-panel button {
+  background: linear-gradient(180deg, #5d6d3a, #3d4a24);
+  color: #fff; border: 1px solid #d4af37; border-radius: 6px;
+  text-transform: uppercase; letter-spacing: 0.08em; font-weight: 800;
+}
