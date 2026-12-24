@@ -162,7 +162,7 @@ export function chooseAttack(state, playerId, rng = null) {
       const score = margin * 2 + odds * 14
         + (completesContinent ? (12 + progress.bonus) * config.continentWeight : 0)
         + (breaksContinent ? (8 + enemyProgress.bonus) * config.breakWeight : 0)
-        + (eliminates ? 15 * config.eliminateWeight : 0)
+        + (eliminates ? (15 + state.players[to.owner].cards.length * 6) * config.eliminateWeight : 0)
         - to.armies * 0.5;
       options.push({ fromId, toId, dice: Math.min(3, from.armies - 1), score });
       if (score > bestScore) {
