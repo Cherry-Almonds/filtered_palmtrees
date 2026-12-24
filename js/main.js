@@ -252,7 +252,7 @@ function render() {
     const border = state.mapId === "us" ? US_REGION_BORDERS[continentId]
       : state.mapId === "europe" ? EUROPE_REGION_BORDERS[continentId] : state.mapId === "europe84" ? null
       : CONTINENT_BORDERS[continentId];
-    if (!border) continue;
+    if (!border && state.mapId !== "europe84") continue;
     const owners = new Set(
       territoriesInContinent(continentId).map((id) => state.territories[id].owner)
     );
@@ -266,14 +266,14 @@ function render() {
         style: "stroke:#0d1b2a",
       }));
     }
-    svg.append(make("path", {
+    if (border) svg.append(make("path", {
       d: border.path,
       class: `continent-border${claimed ? " claimed" : ""}${state.mapId === "us" ? " us-region" : ""}`,
       stroke: claimColor,
       style: `stroke:${claimColor}`,
     }));
     if (state.mapId === "us") continue;
-    if (state.mapId === "europe") {
+    if (state.mapId === "europe" || state.mapId === "europe84") {
       const ids = territoriesInContinent(continentId);
       const cx = ids.reduce((s, id) => s + anchorFor(id).x, 0) / ids.length;
       const cy = ids.reduce((s, id) => s + anchorFor(id).y, 0) / ids.length;

@@ -30,3 +30,14 @@ export function bindSettings() {
   }
   syncSettings();
 }
+
+// Historical 1939 only for Europe maps.
+document.querySelector("#map-id")?.addEventListener("change", (event) => {
+  const europe = ["europe", "europe84"].includes(event.target.value);
+  const setup = document.querySelector("#setup-mode");
+  const historical = setup?.querySelector('option[value="historical"]');
+  if (historical) historical.disabled = !europe;
+  if (!europe && setup?.value === "historical") setup.value = "auto";
+  const side = document.querySelector("#historical-side");
+  if (side) side.disabled = !europe;
+});
