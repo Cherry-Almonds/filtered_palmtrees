@@ -1,6 +1,7 @@
 import { CONTINENTS, TERRITORIES, TERRITORY_IDS } from "./map-data.js";
 import { createGame } from "./game-state.js";
-import { attack, endAttackPhase, endTurn, fortify, placeReinforcement, startTurn, validateState } from "./rules.js";
+import { attack, cardTradeValue, endAttackPhase, endTurn, fortify, placeReinforcement, startTurn, tradeCards, validateState } from "./rules.js";
+import { cardLabel } from "./cards.js";
 import { createRng } from "./rng.js";
 
 const svg = document.querySelector("#map");
@@ -32,7 +33,7 @@ function render() {
   statusEl.textContent = state.phase === "gameOver"
     ? `${state.players[state.winner].name} wins`
     : `${player.name}: ${state.phase}` +
-      (state.phase === "reinforce" ? `, place ${state.reinforcements}` : "");
+      (state.reinforcements > 0 ? `, place ${state.reinforcements}` : "");
 
   svg.innerHTML = "";
   const drawnEdges = new Set();
@@ -77,7 +78,35 @@ function render() {
   }
   document.querySelector("#end-attack").disabled = state.phase !== "attack";
   document.querySelector("#end-turn").disabled = state.phase !== "fortify";
+  renderCards();
   renderLog();
+}
+
+function renderCards() {
+  const player = state.players[state.currentPlayer];
+  const info = document.querySelector("#card-info");
+  const counts = state.players
+    .map((p) => `${p.name}: ${p.cards.length}`)
+    .join(" · ");
+  info.textContent =
+    `${player.name}'s cards. Next set trades for ` +
+    `${cardTradeValue(state.cardTradeCount)} armies. Deck ${state.deck.length}, ` +
+    `discard ${state.discard.length}. Hands — ${counts}.`;
+  const wrap = document.querySelector("#cards");
+  wrap.innerHTML = "";
+  if (player.cards.length === 0) {
+    wrap.textContent = "No cards yet. Capture a territory to earn one.";
+    return;
+  }
+  for (const card of player.cards) {
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.value = card.id;
+    box.className = "card-choice";
+    label.append(box, ` ${cardLabel(card, card.territoryId ? TERRITORIES[card.territoryId].name : "")}`);
+    wrap.append(label);
+  }
 }
 
 function describe(id) {
@@ -95,6 +124,10 @@ function onTerritoryClick(id) {
       placeReinforcement(state, id, 1);
       selected = id;
       log(`${state.players[state.currentPlayer].name} reinforced ${TERRITORIES[id].name}.`);
+    } else if (state.reinforcements > 0 && state.territories[id].owner === state.currentPlayer
+               && state.phase !== "fortify") {
+      placeReinforcement(state, id, 1);
+      selected = id;
     } else if (state.phase === "attack") {
       if (!selected || state.territories[id].owner === state.currentPlayer) {
         selected = id;
@@ -147,6 +180,20 @@ function newGame() {
 }
 
 document.querySelector("#new-game").addEventListener("click", newGame);
+document.querySelector("#trade-cards").addEventListener("click", () => {
+  const chosen = [...document.querySelectorAll(".card-choice:checked")].map((box) => box.value);
+  try {
+    const result = tradeCards(state, chosen);
+    log(`${state.players[state.currentPlayer].name} traded a set for ${result.armies} armies` +
+        (result.bonusTerritory
+          ? `, plus 2 on ${TERRITORIES[result.bonusTerritory].name}.`
+          : "."));
+  } catch (error) {
+    selectedEl.textContent = error.message;
+  }
+  render();
+});
+
 document.querySelector("#end-attack").addEventListener("click", () => {
   try {
     endAttackPhase(state);
@@ -159,8 +206,14 @@ document.querySelector("#end-attack").addEventListener("click", () => {
 });
 document.querySelector("#end-turn").addEventListener("click", () => {
   try {
-    endTurn(state);
+    const endingPlayer = state.players[state.currentPlayer].name;
+    endTurn(state, rng);
     selected = null;
+    if (state.lastCardDrawn) {
+      const card = state.lastCardDrawn;
+      log(`${endingPlayer} earned a card: ` +
+          `${cardLabel(card, card.territoryId ? TERRITORIES[card.territoryId].name : "")}.`);
+    }
     log(`${state.players[state.currentPlayer].name} to move.`);
   } catch (error) {
     selectedEl.textContent = error.message;

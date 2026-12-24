@@ -7,7 +7,7 @@
 // To roll back, redeploy the previous tagged release with its cache
 // version, or bump the version again with the old files restored.
 
-const CACHE_VERSION = "risk-game-v2";
+const CACHE_VERSION = "risk-game-v3";
 const CACHE_NAME = `risk-game-cache-${CACHE_VERSION}`;
 
 // Every file the game needs offline. Keep this list complete:
@@ -22,6 +22,7 @@ const ASSETS = [
   "./js/rules.js",
   "./js/rng.js",
   "./js/ai.js",
+  "./js/cards.js",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

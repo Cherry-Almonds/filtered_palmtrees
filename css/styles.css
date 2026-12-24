@@ -59,3 +59,8 @@ button { cursor: pointer; font-weight: 700; }
   main { grid-template-columns: 1fr; }
   header { flex-direction: column; }
 }
+
+#cards label {
+  display: block;
+  margin: 0.25rem 0;
+}

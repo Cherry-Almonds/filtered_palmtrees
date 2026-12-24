@@ -1,5 +1,6 @@
 import { TERRITORY_IDS } from "./map-data.js";
 import { createRng, shuffle } from "./rng.js";
+import { createDeck } from "./cards.js";
 
 export const PLAYER_COLORS = ["#c0392b", "#2471a3", "#229954", "#b7950b", "#7d3c98", "#ca6f1e"];
 export const STARTING_ARMIES = { 2: 40, 3: 35, 4: 30, 5: 25, 6: 20 };
@@ -47,6 +48,9 @@ export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1 } 
     capturedThisTurn: false,
     fortifiedThisTurn: false,
     cardTradeCount: 0,
+    deck: createDeck(rng),
+    discard: [],
+    lastCardDrawn: null,
     turn: 1,
     winner: null,
     log: [`New game started with ${players.length} players (seed ${seed}).`],

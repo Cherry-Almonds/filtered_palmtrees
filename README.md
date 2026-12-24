@@ -110,25 +110,27 @@ git push -u origin feature/name
 ## Current scaffold status
 
 Working: 42-territory map, 2–6 player automatic setup, seeded deal,
-reinforcement placement, attack with dice choice by selecting your
-territory then an enemy neighbor, dice combat/capture, fortify UI
-(select from/to/count, once per turn, connected path only), phase
-enforcement (end turn only from fortify phase), turn log, offline PWA.
+reinforcement placement, attack with dice choice, dice combat/capture,
+fortify UI (once per turn, connected path only), phase enforcement,
+cards (44-card deck, earn on capture, escalating trades 4/6/8/10/12/15
+then +5, territory bonus +2, forced trade at 5, elimination card
+transfer with forced trade at 6+), turn log, offline PWA.
 
 Next milestones:
-1. Cards UI (earn on capture, trade sets, forced trade at 5).
-2. Elimination card transfer and win screen polish.
-3. Save/load with `localStorage`, RNG state, export/import backup.
-4. Mobile map usability: names, larger touch targets, legal highlights.
-5. AI player: heuristics first, then difficulty levels, AI-vs-AI sims.
-6. Prettier territory shapes instead of node circles.
+1. Save/load with `localStorage`, RNG state, export/import backup.
+2. Mobile map usability: names, larger touch targets, legal highlights,
+   defender dice choice, capture move-in choice.
+3. Win screen and elimination polish.
+4. AI player: heuristics first, then difficulty levels, AI-vs-AI sims.
+5. Prettier territory shapes instead of node circles.
 
 ## Rules variant (v1)
 
 Classic structure: reinforcements `max(3, floor(territories/3))` plus
 continent bonuses; attacker up to 3 dice, defender up to 2, ties to
 defender; capture moves at least as many armies as dice rolled;
-fortify only through connected own territories; card trade values
+fortify only through connected own territories; card trade values, earn a card on capture, forced trades,
+elimination card transfer
 4, 6, 8, 10, 12, 15, then +5. Automatic initial army placement.
 
 ## Manual playtest checklist
@@ -141,4 +143,8 @@ fortify only through connected own territories; card trade values
 - [ ] Second fortify and self-fortify are rejected.
 - [ ] End turn is disabled until the fortify phase.
 - [ ] Next player gets reinforcements.
+- [ ] Capture a territory, end turn, earn exactly 1 card.
+- [ ] Trade a valid set in reinforce phase; armies increase by trade value.
+- [ ] With 5 cards, placing armies is blocked until a set is traded.
+- [ ] Eliminating a player transfers their cards.
 - [ ] Same seed produces the same initial deal.
