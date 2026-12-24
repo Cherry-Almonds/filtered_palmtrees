@@ -164,7 +164,17 @@ export function chooseAttack(state, playerId, rng = null) {
         : state.aiDifficulty === "easy" ? 0.62 : 0.5;
       if (margin < threshold && !(strategic && odds >= minOdds)) continue;
       if (!strategic && odds < minOdds && state.turn <= 25) continue;
-      const score = margin * 2 + odds * 14
+      const continentPath = progress.owned / progress.total;
+      const enemyContinentPath = enemyProgress.owned / enemyProgress.total;
+      const exposedAfterCapture = enemyNeighbors(state, toId, playerId)
+        .filter((id) => id !== fromId).length;
+      const strategist = state.aiDifficulty === "hard"
+        ? continentPath * progress.bonus * 3
+          + enemyContinentPath * enemyProgress.bonus * 2
+          - exposedAfterCapture * 0.8
+          + (state.players[to.owner].cards.length >= 4 ? 5 : 0)
+        : 0;
+      const score = margin * 2 + odds * 14 + strategist
         + (completesContinent ? (12 + progress.bonus) * config.continentWeight : 0)
         + (breaksContinent ? (8 + enemyProgress.bonus) * config.breakWeight : 0)
         + (eliminates ? (15 + state.players[to.owner].cards.length * 6) * config.eliminateWeight : 0)

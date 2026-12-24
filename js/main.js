@@ -237,7 +237,7 @@ function render() {
       : claimed ? state.players[[...owners][0]].color : "#f9e79f";
     svg.append(make("path", {
       d: border.path,
-      class: `continent-border${claimed ? " claimed" : ""}`,
+      class: `continent-border${claimed ? " claimed" : ""}${state.mapId === "us" ? " us-region" : ""}`,
       stroke: claimColor,
     }));
     if (state.mapId === "us") continue;
