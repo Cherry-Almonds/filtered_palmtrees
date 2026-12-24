@@ -72,9 +72,11 @@ export function aiConfig(state) {
 }
 
 function enemyNeighbors(state, territoryId, playerId) {
-  return TERRITORIES[territoryId].neighbors.filter(
-    (id) => state.territories[id].owner !== playerId
-  );
+  const team = state.players[playerId]?.team ?? playerId;
+  return TERRITORIES[territoryId].neighbors.filter((id) => {
+    const owner = state.territories[id].owner;
+    return owner >= 0 && (state.players[owner]?.team ?? owner) !== team;
+  });
 }
 
 function continentProgress(state, playerId, continentId) {

@@ -12,7 +12,7 @@ export const AI_DIFFICULTIES = ["easy", "normal", "hard"];
 
 export const AI_PERSONALITIES = ["balanced", "aggressive", "defensive", "continent", "card-hoarder"];
 
-export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, aiCount = 0, aiDifficulty = "normal", playerColors = null, aiPersonality = "balanced", setupMode = "auto", gameMode = "standard" } = {}) {
+export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, aiCount = 0, aiDifficulty = "normal", playerColors = null, aiPersonality = "balanced", setupMode = "auto", gameMode = "standard", teamMode = "none" } = {}) {
   if (!AI_PERSONALITIES.includes(aiPersonality)) {
     throw new Error(`AI personality must be one of: ${AI_PERSONALITIES.join(", ")}.`);
   }
@@ -25,6 +25,17 @@ export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, a
   if (!Number.isInteger(aiCount) || aiCount < 0 || aiCount > playerNames.length) {
     throw new Error("AI count must be between 0 and the number of players.");
   }
+  if (!["none", "2v2", "2v1"].includes(teamMode)) {
+    throw new Error("Team mode must be none, 2v2, or 2v1.");
+  }
+  if (teamMode === "2v2" && playerNames.length !== 4) {
+    throw new Error("2v2 team mode needs exactly 4 players.");
+  }
+  if (teamMode === "2v1" && playerNames.length !== 3) {
+    throw new Error("2v1 team mode needs exactly 3 players.");
+  }
+  const teams = teamMode === "2v2" ? [0, 1, 0, 1]
+    : teamMode === "2v1" ? [0, 1, 0] : playerNames.map((_, id) => id);
   const rng = createRng(seed);
   const players = playerNames.map((name, id) => ({
     id,
@@ -34,6 +45,7 @@ export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, a
     alive: true,
     // The last aiCount players are AI-controlled.
     isAI: id >= playerNames.length - aiCount,
+    team: teams[id],
   }));
 
   const territories = {};
@@ -43,12 +55,18 @@ export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, a
     }
   } else {
     const dealt = shuffle(TERRITORY_IDS, rng);
+    const dealOrder = teamMode === "2v1" ? [0, 1, 2, 1] : players.map((p) => p.id);
     dealt.forEach((territoryId, index) => {
-      territories[territoryId] = { owner: index % players.length, armies: 1 };
+      territories[territoryId] = {
+        owner: dealOrder[index % dealOrder.length], armies: 1,
+      };
     });
     for (const player of players) {
       const owned = TERRITORY_IDS.filter((id) => territories[id].owner === player.id);
-      let remaining = STARTING_ARMIES[players.length] - owned.length;
+      const startingArmies = teamMode === "2v1" && player.id === 1
+        ? STARTING_ARMIES[players.length] * 2
+        : STARTING_ARMIES[players.length];
+      let remaining = startingArmies - owned.length;
       while (remaining > 0) {
         const pick = owned[Math.floor(rng() * owned.length)];
         territories[pick].armies += 1;
@@ -64,6 +82,7 @@ export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, a
     aiPersonality,
     setupMode,
     gameMode,
+    teamMode,
     capitals: {},
     capitalDraft: null,
     setup: setupMode === "manual"

@@ -170,3 +170,14 @@ test("battle odds favor larger attacker and penalize capital defense", async () 
   assert.ok(battleOdds(10, 3) > battleOdds(4, 3));
   assert.ok(battleOdds(6, 4, 2) > battleOdds(6, 4, 3));
 });
+
+test("team mode 2v2 and balanced 2v1 setup", () => {
+  const state = createGame({
+    playerNames: ["A", "B", "C", "D"], seed: 5, aiCount: 3, teamMode: "2v2",
+  });
+  assert.deepEqual(state.players.map((p) => p.team), [0, 1, 0, 1]);
+  const solo = createGame({
+    playerNames: ["A", "Solo", "C"], seed: 5, aiCount: 2, teamMode: "2v1",
+  });
+  assert.equal(ownedTerritories(solo, 1).length, 21);
+});

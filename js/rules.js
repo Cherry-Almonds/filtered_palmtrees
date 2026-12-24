@@ -22,11 +22,17 @@ export function ownedTerritories(state, playerId) {
   return TERRITORY_IDS.filter((id) => state.territories[id].owner === playerId);
 }
 
+export function teamOf(state, playerId) {
+  return state.players[playerId]?.team ?? playerId;
+}
+export function isTeammate(state, a, b) {
+  return a !== b && teamOf(state, a) === teamOf(state, b);
+}
 export function continentBonus(state, playerId) {
   let bonus = 0;
   for (const [continentId, continent] of Object.entries(CONTINENTS)) {
     const ids = territoriesInContinent(continentId);
-    if (ids.every((id) => state.territories[id].owner === playerId)) {
+    if (ids.every((id) => teamOf(state, state.territories[id].owner) === teamOf(state, playerId))) {
       bonus += continent.bonus;
     }
   }
@@ -39,7 +45,7 @@ export function reinforcementBreakdown(state, playerId) {
   const continents = Object.entries(CONTINENTS)
     .filter(([continentId]) =>
       territoriesInContinent(continentId)
-        .every((id) => state.territories[id].owner === playerId))
+        .every((id) => teamOf(state, state.territories[id].owner) === teamOf(state, playerId)))
     .map(([, continent]) => ({ name: continent.name, bonus: continent.bonus }));
   const capitalBonus = state.gameMode === "capital"
     && state.capitals?.[playerId]
@@ -310,16 +316,19 @@ export function checkWinner(state) {
   if (state.gameMode === "capital" && state.capitals
       && Object.keys(state.capitals).length === state.players.length) {
     const capitalOwners = new Set(Object.values(state.capitals)
-      .map((id) => state.territories[id].owner));
+      .map((id) => teamOf(state, state.territories[id].owner)));
     if (capitalOwners.size === 1) {
-      state.winner = [...capitalOwners][0];
+      state.winner = state.players.find(
+        (p) => teamOf(state, p.id) === [...capitalOwners][0]).id;
       state.phase = "gameOver";
       return state.winner;
     }
   }
-  const owners = new Set(TERRITORY_IDS.map((id) => state.territories[id].owner));
+  const owners = new Set(TERRITORY_IDS.map(
+    (id) => teamOf(state, state.territories[id].owner)));
   if (owners.size === 1 && [...owners][0] !== -1) {
-    state.winner = [...owners][0];
+    state.winner = state.players.find(
+      (p) => teamOf(state, p.id) === [...owners][0]).id;
     state.phase = "gameOver";
   }
   return state.winner;
@@ -423,7 +432,8 @@ export function manualClaim(state, territoryId) {
     state.phase = "setup-place";
     state.setup.stage = "place";
     state.setup.remainingArmies = state.players.map((player) => {
-      const starting = { 2: 40, 3: 35, 4: 30, 5: 25, 6: 20 }[state.players.length];
+      let starting = { 2: 40, 3: 35, 4: 30, 5: 25, 6: 20 }[state.players.length];
+      if (state.teamMode === "2v1" && player.id === 1) starting *= 2;
       return starting - ownedTerritories(state, player.id).length;
     });
     state.currentPlayer = 0;

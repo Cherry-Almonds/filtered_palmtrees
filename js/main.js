@@ -612,8 +612,9 @@ function newGame() {
   const aiPersonality = document.querySelector("#ai-personality").value;
   const setupMode = document.querySelector("#setup-mode").value;
   const gameMode = document.querySelector("#game-mode").value;
+  const teamMode = document.querySelector("#team-mode").value;
   state = createGame({ playerNames: names, seed, aiCount, aiDifficulty,
-                       playerColors, aiPersonality, setupMode, gameMode });
+                       playerColors, aiPersonality, setupMode, gameMode, teamMode });
   rng = createRng(seed + 1000);
   selected = null;
   if (setupMode !== "manual") {

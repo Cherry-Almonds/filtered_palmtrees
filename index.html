@@ -17,7 +17,7 @@
 </head>
 <body>
   <header>
-    <h1>Risk Game <span id="build-version">v0.23.6</span></h1>
+    <h1>Risk Game <span id="build-version">v0.24.0</span></h1>
     <p id="status">Loading…</p>
     <ol id="phase-indicator" aria-label="Turn phases">
       <li data-phase="reinforce">Reinforce</li>
@@ -196,6 +196,14 @@
           <select id="game-mode">
             <option value="standard" selected>Standard</option>
             <option value="capital">Capital</option>
+          </select>
+        </label>
+        <label>
+          Team mode
+          <select id="team-mode">
+            <option value="none" selected>Off</option>
+            <option value="2v2">2v2 (4 players)</option>
+            <option value="2v1">2v1 (3 players, single balanced)</option>
           </select>
         </label>
         <label>
