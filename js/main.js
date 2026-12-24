@@ -19,6 +19,7 @@ let aiRunning = false;
 let winDismissed = false;
 let pendingConfirm = null;
 let aiScheduled = false;
+let battleHighlight = null;
 
 function log(message) {
   state.log.push(message);
@@ -64,6 +65,7 @@ function playTone(frequency, duration = 0.12) {
 }
 
 function showBattle(fromId, toId, result) {
+  battleHighlight = { fromId, toId };
   const overlay = document.querySelector("#battle-overlay");
   document.querySelector("#battle-title").textContent =
     `${TERRITORIES[fromId].name} → ${TERRITORIES[toId].name}`;
@@ -80,7 +82,11 @@ function showBattle(fromId, toId, result) {
   overlay.hidden = false;
   playTone(result.captured ? 660 : 330, result.captured ? 0.22 : 0.12);
   clearTimeout(battleTimer);
-  battleTimer = setTimeout(() => { overlay.hidden = true; }, 1500);
+  battleTimer = setTimeout(() => {
+    overlay.hidden = true;
+    battleHighlight = null;
+    render();
+  }, 2400);
 }
 
 function render() {
@@ -170,7 +176,9 @@ function render() {
       fill: owner.color,
       class: "territory"
         + (selected === id ? " selected" : "")
-        + (legalTargets.has(id) ? " legal-target" : ""),
+        + (legalTargets.has(id) ? " legal-target" : "")
+        + (battleHighlight?.fromId === id ? " battle-attacker" : "")
+        + (battleHighlight?.toId === id ? " battle-defender" : ""),
       filter: "url(#land-shadow)",
     });
     polygon.addEventListener("click", () => onTerritoryClick(id));
@@ -189,7 +197,7 @@ function render() {
     const owners = new Set(
       territoriesInContinent(continentId).map((id) => state.territories[id].owner)
     );
-    const claimed = owners.size === 1;
+    const claimed = owners.size === 1 && [...owners][0] >= 0;
     const claimColor = claimed ? state.players[[...owners][0]].color : "#f9e79f";
     svg.append(make("path", {
       d: border.path,
@@ -204,6 +212,14 @@ function render() {
       ? `${continent.name} +${continent.bonus} · ${state.players[[...owners][0]].name}`
       : `${continent.name} +${continent.bonus}`;
     svg.append(label);
+  }
+
+  if (battleHighlight) {
+    const from = TERRITORY_ANCHORS[battleHighlight.fromId];
+    const to = TERRITORY_ANCHORS[battleHighlight.toId];
+    svg.append(make("line", {
+      x1: from.x, y1: from.y, x2: to.x, y2: to.y, class: "battle-arrow",
+    }));
   }
 
   // Alaska-Kamchatka wrap-around markers at the map edges.
@@ -580,7 +596,7 @@ async function maybeRunAi() {
         render();
         const speed = document.querySelector("#ai-speed")?.value ?? "normal";
         const factor = { slow: 1.8, normal: 1, fast: 0.35, instant: 0 }[speed] ?? 1;
-        await delay((action.type === "attack" ? 550 : action.type === "reinforce" ? 90 : 300) * factor);
+        await delay((action.type === "attack" ? 1700 : action.type === "reinforce" ? 90 : 420) * factor);
       }
       render();
     }

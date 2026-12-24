@@ -273,13 +273,16 @@ export function* aiTurnSteps(state, rng, { maxAttacks = 30 } = {}) {
         };
       }
     }
+    const territoriesBefore = ownedTerritories(state, playerId).length;
     endTurn(state, rng);
     if (state.lastCardDrawn) {
       yield { type: "card", message: `${name} earned a card.` };
     }
     yield {
       type: "endTurn",
-      message: `${state.players[state.currentPlayer].name} to move.`,
+      message: `${name} ended turn holding ${territoriesBefore} territories` +
+        `${state.capturedThisTurn ? "" : ""}. ` +
+        `${state.players[state.currentPlayer].name} to move.`,
     };
   }
 }

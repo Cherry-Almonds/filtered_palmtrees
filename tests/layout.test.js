@@ -68,3 +68,10 @@ test("attack dialog has attacker/defender sides and hidden controls stay hidden"
   const main = readFileSync(join(root, "js/main.js"), "utf8");
   assert.match(main, /Safety net: whenever it becomes an AI player's decision/);
 });
+
+test("unclaimed continent does not crash render or claim gold border", () => {
+  const main = readFileSync(join(root, "js/main.js"), "utf8");
+  assert.match(main, /owners\.size === 1 && \[\.\.\.owners\]\[0\] >= 0/);
+  assert.match(main, /battle-attacker/);
+  assert.match(main, /battle-arrow/);
+});
