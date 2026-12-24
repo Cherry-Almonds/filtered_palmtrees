@@ -4,6 +4,7 @@ import { attack, cardTradeValue, endAttackPhase, endTurn, fortify, placeReinforc
 import { cardLabel } from "./cards.js";
 import { clearSave, loadFromStorage, parseSave, saveToStorage, serializeSave } from "./save.js";
 import { aiTurnSteps } from "./ai.js";
+import { CONTINENT_STYLES, SHORT_LABELS, TERRITORY_SHAPES } from "./map-shapes.js";
 import { createRng } from "./rng.js";
 
 const svg = document.querySelector("#map");
@@ -49,46 +50,127 @@ function render() {
       (state.reinforcements > 0 ? `, place ${state.reinforcements}` : "");
 
   svg.innerHTML = "";
+  const NS = "http://www.w3.org/2000/svg";
+  const make = (tag, attrs = {}) => {
+    const el = document.createElementNS(NS, tag);
+    for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+    return el;
+  };
+
+  // Ocean: gradient, soft latitude lines, and a subtle vignette.
+  const defs = make("defs");
+  defs.innerHTML = `
+    <radialGradient id="ocean" cx="50%" cy="42%" r="80%">
+      <stop offset="0%" stop-color="#2e86c1"/>
+      <stop offset="55%" stop-color="#21618c"/>
+      <stop offset="100%" stop-color="#154360"/>
+    </radialGradient>
+    <filter id="land-shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-opacity="0.45"/>
+    </filter>`;
+  svg.append(defs);
+  svg.append(make("rect", { x: 0, y: 0, width: 1000, height: 620, fill: "url(#ocean)" }));
+  for (let y = 80; y < 620; y += 80) {
+    svg.append(make("line", {
+      x1: 0, y1: y, x2: 1000, y2: y, class: "ocean-line",
+    }));
+  }
+
+  // Sea routes between neighboring territories, under the land.
   const drawnEdges = new Set();
   for (const id of TERRITORY_IDS) {
     for (const neighbor of TERRITORIES[id].neighbors) {
       const key = [id, neighbor].sort().join("|");
       if (drawnEdges.has(key)) continue;
       drawnEdges.add(key);
-      // Skip the long Alaska-Kamchatka line across the whole map.
-      if (key === "alaska|kamchatka") continue;
-      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-      line.setAttribute("x1", TERRITORIES[id].x);
-      line.setAttribute("y1", TERRITORIES[id].y);
-      line.setAttribute("x2", TERRITORIES[neighbor].x);
-      line.setAttribute("y2", TERRITORIES[neighbor].y);
-      line.setAttribute("class", "edge");
-      svg.append(line);
+      if (key === "alaska|kamchatka") continue; // wrap markers instead
+      svg.append(make("line", {
+        x1: TERRITORIES[id].x, y1: TERRITORIES[id].y,
+        x2: TERRITORIES[neighbor].x, y2: TERRITORIES[neighbor].y,
+        class: "edge",
+      }));
     }
   }
 
+  const legalTargets = new Set();
+  if (selected && state.territories[selected]?.owner === state.currentPlayer) {
+    for (const neighbor of TERRITORIES[selected].neighbors) {
+      const owner = state.territories[neighbor].owner;
+      if (state.phase === "attack" && owner !== state.currentPlayer) legalTargets.add(neighbor);
+      if (state.phase === "fortify" && owner === state.currentPlayer) legalTargets.add(neighbor);
+    }
+  }
+
+  // Territory shapes, filled by owner.
   for (const id of TERRITORY_IDS) {
     const territory = TERRITORIES[id];
     const owner = state.players[state.territories[id].owner];
-    const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-    circle.setAttribute("cx", territory.x);
-    circle.setAttribute("cy", territory.y);
-    circle.setAttribute("r", 24);
-    circle.setAttribute("fill", owner.color);
-    circle.setAttribute("class", `territory${selected === id ? " selected" : ""}`);
-    circle.addEventListener("click", () => onTerritoryClick(id));
-    const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
-    title.textContent = `${territory.name}, ${CONTINENTS[territory.continent].name}`;
-    circle.append(title);
-    svg.append(circle);
+    const polygon = make("polygon", {
+      points: TERRITORY_SHAPES[id],
+      fill: owner.color,
+      class: "territory"
+        + (selected === id ? " selected" : "")
+        + (legalTargets.has(id) ? " legal-target" : ""),
+      filter: "url(#land-shadow)",
+    });
+    polygon.addEventListener("click", () => onTerritoryClick(id));
+    const title = make("title");
+    title.textContent = `${territory.name}, ${CONTINENTS[territory.continent].name} ` +
+      `(+${CONTINENTS[territory.continent].bonus})`;
+    polygon.append(title);
+    svg.append(polygon);
+  }
 
-    const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    label.setAttribute("x", territory.x);
-    label.setAttribute("y", territory.y + 4);
-    label.setAttribute("class", "territory-label");
-    label.textContent = state.territories[id].armies;
+  // Visible continent borders and bonus labels. A claimed continent
+  // gets a gold, thicker border so the bonus is obvious at a glance.
+  for (const [continentId, continent] of Object.entries(CONTINENTS)) {
+    const style = CONTINENT_STYLES[continentId];
+    const owners = new Set(
+      territoriesInContinent(continentId).map((id) => state.territories[id].owner)
+    );
+    const claimed = owners.size === 1;
+    for (const outline of [style.outline, ...(style.extraOutlines ?? [])]) {
+      svg.append(make("polygon", {
+        points: outline,
+        class: `continent-border${claimed ? " claimed" : ""}`,
+        stroke: claimed ? "#f9e79f" : style.color,
+      }));
+    }
+    const label = make("text", {
+      x: style.labelX, y: style.labelY, class: "continent-label",
+      fill: claimed ? "#f9e79f" : style.color,
+    });
+    label.textContent = claimed
+      ? `${continent.name} +${continent.bonus} · ${state.players[[...owners][0]].name}`
+      : `${continent.name} +${continent.bonus}`;
     svg.append(label);
   }
+
+  // Alaska-Kamchatka wrap-around markers at the map edges.
+  for (const [x, text] of [[18, "← Kamchatka"], [982, "Alaska →"]]) {
+    const marker = make("text", { x, y: 155, class: "wrap-marker" });
+    marker.textContent = text;
+    svg.append(marker);
+  }
+
+  // Territory names and army badges.
+  for (const id of TERRITORY_IDS) {
+    const territory = TERRITORIES[id];
+    const name = make("text", {
+      x: territory.x, y: territory.y - 10, class: "territory-name",
+    });
+    name.textContent = SHORT_LABELS[id] ?? territory.name;
+    svg.append(name);
+    svg.append(make("circle", {
+      cx: territory.x, cy: territory.y + 9, r: 11, class: "army-badge",
+    }));
+    const armies = make("text", {
+      x: territory.x, y: territory.y + 13, class: "territory-label",
+    });
+    armies.textContent = state.territories[id].armies;
+    svg.append(armies);
+  }
+
   document.querySelector("#end-attack").disabled = state.phase !== "attack";
   document.querySelector("#end-turn").disabled = state.phase !== "fortify";
   renderPlayers();
@@ -270,7 +352,10 @@ function newGame() {
     Number(document.querySelector("#ai-count").value),
     count - 1
   );
-  const seed = Number(document.querySelector("#seed").value || 1);
+  const seedInput = document.querySelector("#seed").value.trim();
+  const seed = seedInput === ""
+    ? Math.floor(Math.random() * 1_000_000_000) + 1
+    : Number(seedInput);
   const names = ["Red", "Blue", "Green", "Yellow", "Purple", "Orange"]
     .slice(0, count)
     .map((name, index) => (index >= count - aiCount ? `${name} (AI)` : name));

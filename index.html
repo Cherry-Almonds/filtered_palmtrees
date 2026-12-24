@@ -108,8 +108,8 @@
           </select>
         </label>
         <label>
-          Seed
-          <input id="seed" type="number" value="42">
+          Seed (optional, for testing)
+          <input id="seed" type="number" placeholder="Blank = random setup">
         </label>
         <button id="new-game" type="button">New game</button>
         <button id="export-save" type="button">Export save</button>
@@ -118,7 +118,10 @@
           <input id="import-save" type="file" accept="application/json,.json">
         </label>
         <p class="hint">
-          The game autosaves on this device after every action and resumes
+          Leave the seed blank for a random territory deal and unit
+          placement every new game. Enter a seed only to reproduce a
+          setup for testing. The game autosaves on this device after
+          every action and resumes
           when you reopen it. Export a save file as a backup, since iOS
           can clear website storage after long disuse. New game replaces
           the autosave.

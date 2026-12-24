@@ -44,9 +44,63 @@ svg {
   cursor: grab;
 }
 svg:active { cursor: grabbing; }
-.edge { stroke: rgba(255,255,255,0.45); stroke-width: 1.5; }
-.territory { cursor: pointer; stroke: #17202a; stroke-width: 2; }
-.territory.selected { stroke: #fff; stroke-width: 4; }
+.ocean-line { stroke: rgba(255,255,255,0.10); stroke-width: 1; }
+.edge { stroke: rgba(255,255,255,0.35); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.territory {
+  cursor: pointer;
+  stroke: rgba(244,246,247,0.85);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  fill-opacity: 0.88;
+  transition: filter 120ms ease;
+}
+.territory:hover { filter: brightness(1.18); }
+.territory.selected { stroke: #fff; stroke-width: 4; fill-opacity: 1; }
+.territory.legal-target { stroke: #f9e79f; stroke-width: 3.5; fill-opacity: 1; }
+.continent-border {
+  fill: none;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  opacity: 0.95;
+  pointer-events: none;
+}
+.continent-border.claimed { stroke-width: 7; }
+.continent-label {
+  font-size: 17px;
+  font-weight: 800;
+  text-anchor: middle;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: rgba(10,25,40,0.75);
+  stroke-width: 4px;
+  letter-spacing: 0.04em;
+}
+.territory-name {
+  fill: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: rgba(0,0,0,0.6);
+  stroke-width: 3px;
+}
+.army-badge {
+  fill: rgba(23,32,42,0.88);
+  stroke: rgba(255,255,255,0.9);
+  stroke-width: 1.4;
+  pointer-events: none;
+}
+.wrap-marker {
+  fill: #d6eaf8;
+  font-size: 12px;
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: rgba(10,25,40,0.75);
+  stroke-width: 3px;
+}
 .territory-label {
   fill: #fff;
   font-size: 11px;

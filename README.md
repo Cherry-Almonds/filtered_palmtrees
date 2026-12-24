@@ -122,7 +122,10 @@ pressure, fortify to front), player panel with human/AI/alive status,
 territories, armies, cards and continents, elimination banner, win
 panel with game stats, full-page map layout with zoom/pan, dismissible
 players/elimination/win popups over the map, collapsible settings and
-log, all players' cards in a bottom bar, offline PWA.
+log, all players' cards in a bottom bar, standard world-map territory
+shapes with visible names, continent borders and bonus labels
+(gold border when claimed), ocean gradient, random territory/unit
+setup by default with optional seed for testing, offline PWA.
 
 Next milestones:
 1. AI difficulty levels and stronger heuristics.
@@ -170,4 +173,8 @@ elimination card transfer
 - [ ] Map fits the window; drag pans, scroll/pinch and +/- zoom, Fit resets.
 - [ ] Players popup opens over the map and dismisses.
 - [ ] Settings and Log panels collapse; cards for all players show at bottom.
+- [ ] Territory shapes/names resemble the standard world map.
+- [ ] Continent borders and bonus labels are visible; claimed continent turns gold.
+- [ ] New game with blank seed randomizes deal and unit placement.
+- [ ] New game with an entered seed reproduces that setup.
 - [ ] Same seed produces the same initial deal.
