@@ -484,7 +484,7 @@ export function validateState(state) {
         errors.push(`${id} has invalid owner`);
       }
       if (!Number.isInteger(territory.armies)
-          || territory.armies < (inSetup && territory.owner === -1 ? 0 : 1)) {
+          || territory.armies < ((inSetup && territory.owner === -1) || territory.owner === -2 ? 0 : 1)) {
         errors.push(`${id} must have at least 1 army`);
       }
     }
