@@ -7,16 +7,18 @@ import { aiCapitalStep, aiSetupStep, aiTurnSteps } from "./ai.js";
 import { CONTINENT_BORDERS, SHORT_LABELS, TERRITORY_ANCHORS, TERRITORY_PATHS } from "./map-shapes.js";
 import { US_REGION_BORDERS, US_TERRITORY_ANCHORS, US_TERRITORY_PATHS } from "./us-map-shapes.js";
 import { US_REGION_COLORS } from "./us-map-data.js";
+import { EUROPE_REGION_BORDERS, EUROPE_TERRITORY_ANCHORS, EUROPE_TERRITORY_PATHS } from "./europe-map-shapes.js";
+import { EUROPE_REGION_COLORS } from "./europe-map-data.js";
 import { bindSettings, syncSettings } from "./settings.js";
 bindSettings();
 import { createRng } from "./rng.js";
 
 const svg = document.querySelector("#map");
 function anchorFor(id) {
-  return state?.mapId === "us" ? US_TERRITORY_ANCHORS[id] : TERRITORY_ANCHORS[id];
+  return state?.mapId === "us" ? US_TERRITORY_ANCHORS[id] : state?.mapId === "europe" ? EUROPE_TERRITORY_ANCHORS[id] : TERRITORY_ANCHORS[id];
 }
 function pathFor(id) {
-  return state?.mapId === "us" ? US_TERRITORY_PATHS[id] : TERRITORY_PATHS[id];
+  return state?.mapId === "us" ? US_TERRITORY_PATHS[id] : state?.mapId === "europe" ? EUROPE_TERRITORY_PATHS[id] : TERRITORY_PATHS[id];
 }
 const statusEl = document.querySelector("#status");
 const selectedEl = document.querySelector("#selected");
@@ -230,15 +232,16 @@ function render() {
   // boundary of the continent's territories). Gold until one player
   // claims the whole continent, then that player's color.
   for (const [continentId, continent] of Object.entries(CONTINENTS)) {
-    const border = state.mapId === "us"
-      ? US_REGION_BORDERS[continentId] : CONTINENT_BORDERS[continentId];
+    const border = state.mapId === "us" ? US_REGION_BORDERS[continentId]
+      : state.mapId === "europe" ? EUROPE_REGION_BORDERS[continentId]
+      : CONTINENT_BORDERS[continentId];
     if (!border) continue;
     const owners = new Set(
       territoriesInContinent(continentId).map((id) => state.territories[id].owner)
     );
     const claimed = owners.size === 1 && [...owners][0] >= 0;
-    const claimColor = state.mapId === "us"
-      ? US_REGION_COLORS[continentId]
+    const claimColor = state.mapId === "us" ? US_REGION_COLORS[continentId]
+      : state.mapId === "europe" ? EUROPE_REGION_COLORS[continentId]
       : claimed ? state.players[[...owners][0]].color : "#f9e79f";
     if (state.mapId === "us") {
       svg.append(make("path", {
@@ -252,7 +255,7 @@ function render() {
       stroke: claimColor,
       style: `stroke:${claimColor}`,
     }));
-    if (state.mapId === "us") continue;
+    if (state.mapId === "us" || state.mapId === "europe") continue;
     const label = make("text", {
       x: border.labelX, y: border.labelY, class: "continent-label",
       fill: claimColor,

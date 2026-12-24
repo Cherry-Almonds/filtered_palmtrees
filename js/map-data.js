@@ -1,4 +1,5 @@
 import { US_CONTINENTS, US_TERRITORIES } from "./us-map-data.js";
+import { EUROPE_CONTINENTS, EUROPE_TERRITORIES } from "./europe-map-data.js";
 
 // Classic 42-territory structure, original coordinates/layout.
 // Adjacency is data, not drawing code, so it can be tested directly.
@@ -68,9 +69,11 @@ export let ACTIVE_MAP_ID = "world";
 const WORLD_CONTINENTS = CONTINENTS;
 const WORLD_TERRITORIES = TERRITORIES;
 export function setMap(mapId = "world") {
-  ACTIVE_MAP_ID = mapId === "us" ? "us" : "world";
-  CONTINENTS = ACTIVE_MAP_ID === "us" ? US_CONTINENTS : WORLD_CONTINENTS;
-  TERRITORIES = ACTIVE_MAP_ID === "us" ? US_TERRITORIES : WORLD_TERRITORIES;
+  ACTIVE_MAP_ID = ["us", "europe"].includes(mapId) ? mapId : "world";
+  CONTINENTS = ACTIVE_MAP_ID === "us" ? US_CONTINENTS
+    : ACTIVE_MAP_ID === "europe" ? EUROPE_CONTINENTS : WORLD_CONTINENTS;
+  TERRITORIES = ACTIVE_MAP_ID === "us" ? US_TERRITORIES
+    : ACTIVE_MAP_ID === "europe" ? EUROPE_TERRITORIES : WORLD_TERRITORIES;
   TERRITORY_IDS = Object.keys(TERRITORIES);
   return ACTIVE_MAP_ID;
 }
