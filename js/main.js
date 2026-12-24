@@ -21,6 +21,8 @@ let pendingConfirm = null;
 let aiScheduled = false;
 let battleHighlight = null;
 let attackSession = null;
+let aiGeneration = 0;
+let aiPaused = false;
 
 function log(message) {
   state.log.push(message);
@@ -37,6 +39,7 @@ function renderLog() {
 }
 
 function autosave() {
+  if (typeof aiPaused !== "undefined" && aiPaused) return;
   try {
     saveToStorage(localStorage, state, rng);
   } catch (error) {
@@ -278,13 +281,14 @@ function render() {
     star.append(title);
     svg.append(star);
   }
-  document.querySelector("#turn-controls").hidden =
-    state.phase !== "attack" && state.phase !== "fortify";
+  const aiTurn = state.players[state.currentPlayer]?.isAI;
+  document.querySelector("#turn-controls").hidden = aiTurn
+    || (state.phase !== "attack" && state.phase !== "fortify");
   document.querySelector("#clear-selection").hidden = !selected;
   document.querySelector("#end-attack").hidden = state.phase !== "attack";
   document.querySelector("#end-turn").hidden = state.phase !== "fortify";
-  document.querySelector("#end-attack").disabled = state.phase !== "attack";
-  document.querySelector("#end-turn").disabled = state.phase !== "fortify";
+  document.querySelector("#end-attack").disabled = aiTurn || state.phase !== "attack";
+  document.querySelector("#end-turn").disabled = aiTurn || state.phase !== "fortify";
   renderAttackSession();
   renderPlayers();
   renderCards();
@@ -571,7 +575,10 @@ function maybeShowPrivacy() {
 }
 
 function newGame() {
-  if (aiRunning) return;
+  aiGeneration += 1;
+  aiRunning = false;
+  aiPaused = false;
+  attackSession = null;
   const count = Number(document.querySelector("#player-count").value);
   const aiCount = Math.min(
     Number(document.querySelector("#ai-count").value),
@@ -611,13 +618,14 @@ function newGame() {
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function maybeRunAi() {
-  if (aiRunning) return;
+  if (aiRunning || aiPaused) return;
+  const generation = aiGeneration;
   if (state.phase === "gameOver" || !state.players[state.currentPlayer]?.isAI) return;
   // Hold the lock for the whole AI sequence. Releasing it between
   // setup steps let human clicks claim territories for the AI.
   aiRunning = true;
   try {
-    while (state.phase !== "gameOver" && state.players[state.currentPlayer]?.isAI) {
+    while (generation === aiGeneration && !aiPaused && state.phase !== "gameOver" && state.players[state.currentPlayer]?.isAI) {
       if (state.phase === "capital-draft") {
         const message = aiCapitalStep(state, rng);
         if (message) log(message);
@@ -633,6 +641,7 @@ async function maybeRunAi() {
         continue;
       }
       for (const action of aiTurnSteps(state, rng)) {
+        if (generation !== aiGeneration || aiPaused) break;
         if (action.type === "attack") showBattle(action.fromId, action.toId, action);
         log(action.message);
         render();
@@ -645,7 +654,7 @@ async function maybeRunAi() {
   } catch (error) {
     selectedEl.textContent = `AI error: ${error.message}`;
   } finally {
-    aiRunning = false;
+    if (generation === aiGeneration) aiRunning = false;
     render();
   }
 }
@@ -762,6 +771,20 @@ document.querySelector("#privacy-ready").addEventListener("click", () => {
   document.querySelector("#privacy-overlay").hidden = true;
 });
 document.querySelector("#new-game").addEventListener("click", newGame);
+document.querySelector("#stop-ai").addEventListener("click", () => {
+  aiGeneration += 1;
+  aiRunning = false;
+  aiPaused = true;
+  attackSession = null;
+  try { localStorage.removeItem("risk-game-save-v1"); } catch {}
+  selectedEl.textContent = "AI stopped and saved game cleared. Start a new game in Settings.";
+  render();
+});
+document.querySelector("#resume-ai").addEventListener("click", () => {
+  aiPaused = false;
+  render();
+  maybeRunAi();
+});
 document.querySelector("#play-again").addEventListener("click", newGame);
 document.querySelector("#dismiss-win").addEventListener("click", () => {
   winDismissed = true;
@@ -831,7 +854,11 @@ function resumeOrNewGame() {
       state = saved.state;
       rng = createRng((state.seed ?? 1) + 1000, saved.rngState);
       selected = null;
-      selectedEl.textContent = "Resumed saved game. Click a territory.";
+      const allAi = state.players.every((player) => player.isAI);
+      aiPaused = allAi;
+      selectedEl.textContent = allAi
+        ? "Resumed all-AI game, paused. Resume AI or start a new game in Settings."
+        : "Resumed saved game. Click a territory.";
       log(`Resumed saved game (turn ${state.turn}, ${state.phase} phase).`);
       render();
       maybeRunAi();
