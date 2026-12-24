@@ -85,7 +85,7 @@ def main():
     borders = {}
     for region, tids in REGIONS.items():
         union = unary_union([geoms[t] for t in tids])
-        borders[region] = {"path": clean_path(union, exterior_only=True)}
+        borders[region] = {"path": clean_path(union.buffer(-0.10), exterior_only=True)}
     adj = {tid: [] for tid in GROUPS}
     ids = list(GROUPS)
     for i, a in enumerate(ids):
