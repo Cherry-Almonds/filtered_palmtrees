@@ -260,6 +260,10 @@ function render() {
     star.append(title);
     svg.append(star);
   }
+  document.querySelector("#turn-controls").hidden =
+    state.phase !== "attack" && state.phase !== "fortify";
+  document.querySelector("#end-attack").hidden = state.phase !== "attack";
+  document.querySelector("#end-turn").hidden = state.phase !== "fortify";
   document.querySelector("#end-attack").disabled = state.phase !== "attack";
   document.querySelector("#end-turn").disabled = state.phase !== "fortify";
   renderPlayers();
@@ -353,8 +357,11 @@ function renderCards() {
   for (const owner of state.players) {
     const hand = document.createElement("section");
     hand.className = "card-hand" + (owner.id === state.currentPlayer ? " current" : "");
+    hand.style.borderColor = owner.color;
+    hand.style.background = `linear-gradient(180deg, ${owner.color}33, rgba(27,38,49,0.92))`;
     const heading = document.createElement("h3");
     heading.textContent = `${owner.name} (${owner.cards.length})`;
+    heading.style.color = owner.color;
     hand.append(heading);
     if (owner.cards.length === 0) {
       const empty = document.createElement("span");
@@ -499,7 +506,7 @@ function onTerritoryClick(id) {
           text: `Move armies from ${TERRITORIES[from].name} ` +
             `(${state.territories[from].armies}) to ${TERRITORIES[id].name} ` +
             `(${state.territories[id].armies}). Leave at least 1 behind.`,
-          count: { min: 1, max, value: Math.min(max, Number(document.querySelector("#fortify-count").value) || 1) },
+          count: { min: 1, max, value: max },
         });
         return;
       }

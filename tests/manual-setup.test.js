@@ -30,3 +30,22 @@ test("manual setup drafts territories then places armies", () => {
     .reduce((sum, id) => sum + state.territories[id].armies, 0);
   assert.equal(totalArmies, 80);
 });
+
+test("hard AI drafts toward isolated continents", async () => {
+  const { continentDesirability } = await import("../js/ai.js");
+  assert.ok(continentDesirability("australia") > continentDesirability("asia"));
+  assert.ok(continentDesirability("south-america") > continentDesirability("asia"));
+  const state = createGame({
+    playerNames: ["Red", "Blue (AI)"], seed: 31, aiCount: 1,
+    setupMode: "manual", aiDifficulty: "hard",
+  });
+  state.currentPlayer = 1;
+  const message = aiSetupStep(state, createRng(31));
+  const claimed = ownedTerritories(state, 1);
+  assert.equal(claimed.length, 1);
+  assert.ok(message.includes("claimed"));
+  // First hard claim should be in a defensible continent, not Asia/Europe.
+  const { TERRITORIES } = await import("../js/map-data.js");
+  assert.ok(["australia", "south-america", "north-america", "africa"]
+    .includes(TERRITORIES[claimed[0]].continent));
+});

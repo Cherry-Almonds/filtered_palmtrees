@@ -298,19 +298,58 @@ export function runAiTurn(state, rng, options) {
 
 // One manual-setup action for an AI player: claim toward a continent,
 // then place on threatened borders.
+function continentEntryBorders(continentId) {
+  const inside = new Set(territoriesInContinent(continentId));
+  const entries = new Set();
+  for (const id of inside) {
+    for (const neighbor of TERRITORIES[id].neighbors) {
+      if (!inside.has(neighbor)) entries.add(neighbor);
+    }
+  }
+  return entries.size;
+}
+
+// How attractive a continent is to draft toward: bonus value against
+// size and how isolated it is. Australia and South America score
+// well because few entry borders defend the bonus; Asia scores
+// poorly despite +7 because it is large and exposed.
+export function continentDesirability(continentId) {
+  const continent = CONTINENTS[continentId];
+  const total = territoriesInContinent(continentId).length;
+  const entries = continentEntryBorders(continentId);
+  return continent.bonus * 1.4 - total * 0.7 - entries * 1.1;
+}
+
 export function aiSetupStep(state, rng = null) {
   const playerId = state.currentPlayer;
   const name = state.players[playerId].name;
+  const config = aiConfig(state);
   if (state.phase === "setup-claim") {
     const unclaimed = Object.keys(TERRITORIES)
       .filter((id) => state.territories[id].owner === -1);
     let best = unclaimed[0];
     let bestScore = -Infinity;
     for (const id of unclaimed) {
-      const progress = continentProgress(state, playerId, TERRITORIES[id].continent);
-      const score = progress.owned * 3 + progress.bonus
-        - TERRITORIES[id].neighbors.length * 0.2
-        + (rng && rng() < aiConfig(state).mistakeRate ? rng() * 8 : 0);
+      const continentId = TERRITORIES[id].continent;
+      const progress = continentProgress(state, playerId, continentId);
+      const opponentsInContinent = territoriesInContinent(continentId)
+        .filter((tid) => state.territories[tid].owner >= 0
+          && state.territories[tid].owner !== playerId).length;
+      // Block an opponent who is one territory from a continent.
+      const opponentNearContinent = state.players.some((player) => {
+        if (player.id === playerId) return false;
+        const theirs = continentProgress(state, player.id, continentId);
+        return theirs.total - theirs.owned === 1;
+      });
+      const chokepoint = TERRITORIES[id].neighbors
+        .some((neighbor) => TERRITORIES[neighbor].continent !== continentId) ? 1.2 : 0;
+      const score = progress.owned * 4 * config.continentWeight
+        + continentDesirability(continentId) * config.continentWeight
+        - opponentsInContinent * 1.6
+        + (opponentNearContinent ? 10 * config.breakWeight : 0)
+        + chokepoint
+        - TERRITORIES[id].neighbors.length * 0.15
+        + (rng && rng() < config.mistakeRate ? rng() * 8 : 0);
       if (score > bestScore) {
         bestScore = score;
         best = id;
@@ -326,7 +365,6 @@ export function aiSetupStep(state, rng = null) {
   }
   return null;
 }
-
 
 export function aiCapitalStep(state, rng = null) {
   if (state.phase !== "capital-draft") return null;

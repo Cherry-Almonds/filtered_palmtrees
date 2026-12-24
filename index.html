@@ -17,7 +17,7 @@
 </head>
 <body>
   <header>
-    <h1>Risk Game <span id="build-version">v0.19.1</span></h1>
+    <h1>Risk Game <span id="build-version">v0.20.0</span></h1>
     <p id="status">Loading…</p>
     <ol id="phase-indicator" aria-label="Turn phases">
       <li data-phase="reinforce">Reinforce</li>
@@ -37,19 +37,7 @@
       <svg id="map" viewBox="0 0 1200 620" preserveAspectRatio="xMidYMid meet"
            role="img" aria-label="World map with 42 territories"></svg>
 
-      <div class="map-controls map-controls-top" aria-label="Turn controls">
-        <label>
-          Attack dice
-          <select id="attack-dice">
-            <option value="1">1</option>
-            <option value="2">2</option>
-            <option value="3" selected>3 (max)</option>
-          </select>
-        </label>
-        <label>
-          Fortify move
-          <input id="fortify-count" type="number" min="1" value="1">
-        </label>
+      <div id="turn-controls" class="map-controls map-controls-top" aria-label="Turn controls" hidden>
         <button id="end-attack" type="button">End attack</button>
         <button id="end-turn" type="button">End turn</button>
       </div>
