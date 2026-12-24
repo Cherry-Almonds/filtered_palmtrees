@@ -62,6 +62,8 @@ export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, a
     deck: createDeck(rng),
     discard: [],
     lastCardDrawn: null,
+    pendingCapture: null,
+    lastReinforcementBreakdown: null,
     lastElimination: null,
     stats: players.map(() => ({
       attacks: 0,

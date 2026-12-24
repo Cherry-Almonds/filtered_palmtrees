@@ -169,3 +169,37 @@ test("capture move count is chosen and validated before mutation", () => {
   assert.equal(state.territories.kamchatka.armies, 4);
   validateState(state);
 });
+
+test("defender dice choice and capture move confirmation", async () => {
+  const { attack, confirmCaptureMove, reinforcementBreakdown } =
+    await import("../js/rules.js");
+  const state = createGame({ playerNames: ["Red", "Blue"], seed: 5, aiCount: 0 });
+  for (const territory of Object.values(state.territories)) {
+    territory.owner = 0;
+    territory.armies = 1;
+  }
+  state.territories["alaska"].armies = 10;
+  state.territories["kamchatka"].owner = 1;
+  state.territories["japan"].owner = 1;
+  state.territories["kamchatka"].armies = 2;
+  state.phase = "attack";
+  const result = attack(state, "alaska", "kamchatka", 3, createRng(1),
+                        { attacker: [6, 6, 6], defender: [1] }, null,
+                        { defenderDice: 1 });
+  assert.equal(result.defenderRolls.length, 1);
+  assert.equal(result.captured, false);
+  state.territories["kamchatka"].armies = 1;
+  const capture = attack(state, "alaska", "kamchatka", 3, createRng(2),
+                         { attacker: [6, 6, 6], defender: [1] });
+  assert.equal(capture.captured, true);
+  assert.ok(state.pendingCapture);
+  assert.throws(() => attack(state, "alaska", "kamchatka", 1, createRng(3)),
+                /Confirm how many/);
+  confirmCaptureMove(state, state.pendingCapture.maxMove);
+  assert.equal(state.pendingCapture, null);
+  assert.equal(state.territories["alaska"].armies, 1);
+  const breakdown = reinforcementBreakdown(state, 0);
+  assert.equal(breakdown.total,
+               breakdown.territoryArmies
+               + breakdown.continents.reduce((sum, c) => sum + c.bonus, 0));
+});

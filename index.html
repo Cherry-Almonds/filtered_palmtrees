@@ -57,6 +57,38 @@
       <p id="selected" class="selected-bar">Click a territory. Drag to pan, scroll or pinch to zoom.</p>
       <p id="offline-status" class="hint offline-status"></p>
 
+      <div id="confirm-popup" class="popup" hidden role="dialog" aria-label="Confirm move">
+        <div class="popup-card">
+          <h2 id="confirm-title">Confirm</h2>
+          <p id="confirm-text"></p>
+          <label id="confirm-attacker-row">
+            Attacker dice
+            <select id="confirm-attacker-dice">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3" selected>3 (max)</option>
+            </select>
+          </label>
+          <label id="confirm-defender-row">
+            Defender dice
+            <select id="confirm-defender-dice">
+              <option value="1">1</option>
+              <option value="2" selected>2 (max)</option>
+            </select>
+          </label>
+          <label id="confirm-count-row">
+            Armies to move
+            <input id="confirm-count" type="number" min="1" value="1">
+          </label>
+          <div class="confirm-actions">
+            <button id="confirm-some" type="button">Some</button>
+            <button id="confirm-all" type="button">All but one</button>
+            <button id="confirm-ok" type="button">Confirm</button>
+            <button id="confirm-cancel" type="button">Cancel</button>
+          </div>
+        </div>
+      </div>
+
       <div id="players-popup" class="popup" hidden role="dialog" aria-label="Players">
         <div class="popup-card">
           <div class="popup-head">

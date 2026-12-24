@@ -33,16 +33,34 @@ export function continentBonus(state, playerId) {
   return bonus;
 }
 
-export function calculateReinforcements(state, playerId) {
+export function reinforcementBreakdown(state, playerId) {
   const territoryCount = ownedTerritories(state, playerId).length;
-  return Math.max(3, Math.floor(territoryCount / 3)) + continentBonus(state, playerId);
+  const territoryArmies = Math.max(3, Math.floor(territoryCount / 3));
+  const continents = Object.entries(CONTINENTS)
+    .filter(([continentId]) =>
+      territoriesInContinent(continentId)
+        .every((id) => state.territories[id].owner === playerId))
+    .map(([, continent]) => ({ name: continent.name, bonus: continent.bonus }));
+  const capitalBonus = state.gameMode === "capital"
+    && state.capitals?.[playerId]
+    && state.territories[state.capitals[playerId]]?.owner === playerId ? 1 : 0;
+  const total = territoryArmies
+    + continents.reduce((sum, continent) => sum + continent.bonus, 0)
+    + capitalBonus;
+  return { territoryCount, territoryArmies, continents, capitalBonus, total };
+}
+
+export function calculateReinforcements(state, playerId) {
+  return reinforcementBreakdown(state, playerId).total;
 }
 
 export function startTurn(state) {
   state.phase = "reinforce";
   state.capturedThisTurn = false;
   state.fortifiedThisTurn = false;
-  state.reinforcements = calculateReinforcements(state, state.currentPlayer);
+  const breakdown = reinforcementBreakdown(state, state.currentPlayer);
+  state.reinforcements = breakdown.total;
+  state.lastReinforcementBreakdown = breakdown;
   return state;
 }
 
@@ -67,8 +85,9 @@ export function placeReinforcement(state, territoryId, count = 1) {
   return state;
 }
 
-export function validateAttack(state, fromId, toId, diceCount) {
+export function validateAttack(state, fromId, toId, diceCount, defenderDiceChoice = null) {
   if (state.phase !== "attack") throw new Error("You can only attack in the attack phase.");
+  if (state.pendingCapture) throw new Error("Confirm how many armies move into the captured territory first.");
   if (state.players[state.currentPlayer].cards.length >= 6) {
     throw new Error("You have 6 or more cards: trade sets until you hold 4 or fewer before attacking again.");
   }
@@ -81,15 +100,21 @@ export function validateAttack(state, fromId, toId, diceCount) {
   if (from.armies < 2) throw new Error("Attacking territory needs at least 2 armies.");
   const maxDice = Math.min(3, from.armies - 1);
   if (diceCount < 1 || diceCount > maxDice) throw new Error(`Attack with 1 to ${maxDice} dice.`);
-  return { maxDice, defenderDice: Math.min(2, to.armies) };
+  const maxDefenderDice = Math.min(state.gameMode === "capital"
+    && Object.values(state.capitals ?? {}).includes(toId) ? 3 : 2, to.armies);
+  const defenderDice = defenderDiceChoice ?? maxDefenderDice;
+  if (!Number.isInteger(defenderDice) || defenderDice < 1 || defenderDice > maxDefenderDice) {
+    throw new Error(`Defender rolls 1 to ${maxDefenderDice} dice.`);
+  }
+  return { maxDice, defenderDice, maxDefenderDice };
 }
 
 // diceOverride is for tests: { attacker: [6, 4], defender: [5] }
 // moveCount is optional: armies to move in on capture. Default is the
 // minimum legal move. Validation happens before state is mutated, so
 // an illegal move count cannot leave a half-applied attack behind.
-export function attack(state, fromId, toId, diceCount, rng, diceOverride = null, moveCount = null) {
-  const { defenderDice } = validateAttack(state, fromId, toId, diceCount);
+export function attack(state, fromId, toId, diceCount, rng, diceOverride = null, moveCount = null, options = {}) {
+  const { defenderDice } = validateAttack(state, fromId, toId, diceCount, options.defenderDice ?? null);
   const attackerRolls = diceOverride?.attacker ?? rollDice(diceCount, rng);
   const defenderRolls = diceOverride?.defender ?? rollDice(defenderDice, rng);
   const pairs = Math.min(attackerRolls.length, defenderRolls.length);
@@ -139,10 +164,32 @@ export function attack(state, fromId, toId, diceCount, rng, diceOverride = null,
         turn: state.turn,
       };
     }
+    state.pendingCapture = {
+      fromId, toId, minMove: move, maxMove: fromArmiesAfter - 1, moved: move,
+    };
+    if (state.pendingCapture.maxMove <= state.pendingCapture.minMove) {
+      state.pendingCapture = null;
+    }
     checkWinner(state);
   }
   return { attackerRolls, defenderRolls, attackerLosses, defenderLosses, captured,
-           movedArmies: move, eliminatedPlayer, transferredCards };
+           movedArmies: move, eliminatedPlayer, transferredCards,
+           pendingCapture: state.pendingCapture ?? null };
+}
+
+// After a capture, choose the total armies that advance (between the
+// minimum already moved and all but one). Clears the pending state.
+export function confirmCaptureMove(state, totalMove) {
+  const pending = state.pendingCapture;
+  if (!pending) throw new Error("No captured territory is waiting for a move choice.");
+  if (!Number.isInteger(totalMove) || totalMove < pending.minMove || totalMove > pending.maxMove) {
+    throw new Error(`Move ${pending.minMove} to ${pending.maxMove} armies into the captured territory.`);
+  }
+  const extra = totalMove - pending.moved;
+  state.territories[pending.fromId].armies -= extra;
+  state.territories[pending.toId].armies += extra;
+  state.pendingCapture = null;
+  return state;
 }
 
 export function hasFortifyPath(state, fromId, toId) {
@@ -269,6 +316,7 @@ export function checkWinner(state) {
 }
 
 export function endAttackPhase(state) {
+  if (state.pendingCapture) throw new Error("Confirm how many armies move into the captured territory first.");
   if (state.phase !== "attack") throw new Error("You are not in the attack phase.");
   state.phase = "fortify";
   return state;

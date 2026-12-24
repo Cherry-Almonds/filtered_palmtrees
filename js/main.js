@@ -1,6 +1,6 @@
 import { CONTINENTS, TERRITORIES, TERRITORY_IDS, territoriesInContinent } from "./map-data.js";
 import { createGame } from "./game-state.js";
-import { attack, cardTradeValue, endAttackPhase, endTurn, fortify, placeReinforcement, startTurn, tradeCards, validateState } from "./rules.js";
+import { attack, cardTradeValue, confirmCaptureMove, endAttackPhase, endTurn, fortify, placeReinforcement, reinforcementBreakdown, startTurn, tradeCards, validateState } from "./rules.js";
 import { cardLabel } from "./cards.js";
 import { clearSave, loadFromStorage, parseSave, saveToStorage, serializeSave } from "./save.js";
 import { aiTurnSteps } from "./ai.js";
@@ -17,6 +17,7 @@ let rng;
 let selected = null;
 let aiRunning = false;
 let winDismissed = false;
+let pendingConfirm = null;
 
 function log(message) {
   state.log.push(message);
@@ -44,10 +45,17 @@ function render() {
   validateState(state);
   autosave();
   const player = state.players[state.currentPlayer];
+  const breakdown = state.phase === "reinforce"
+    ? reinforcementBreakdown(state, state.currentPlayer) : null;
+  const breakdownText = breakdown
+    ? ` (${breakdown.territoryArmies} territories` +
+      breakdown.continents.map((c) => ` + ${c.bonus} ${c.name}`).join("") +
+      (breakdown.capitalBonus ? " + 1 capital" : "") + ")"
+    : "";
   statusEl.textContent = state.phase === "gameOver"
     ? `${state.players[state.winner].name} wins`
     : `${player.name}: ${state.phase}` +
-      (state.reinforcements > 0 ? `, place ${state.reinforcements}` : "");
+      (state.reinforcements > 0 ? `, place ${state.reinforcements}${breakdownText}` : "");
 
   svg.innerHTML = "";
   const NS = "http://www.w3.org/2000/svg";
@@ -294,6 +302,29 @@ function describe(id) {
     `Borders: ${territory.neighbors.map((n) => TERRITORIES[n].name).join(", ")}.`;
 }
 
+function openConfirm(config) {
+  pendingConfirm = config;
+  document.querySelector("#confirm-title").textContent = config.title;
+  document.querySelector("#confirm-text").textContent = config.text;
+  document.querySelector("#confirm-attacker-row").hidden = !config.attackerDice;
+  document.querySelector("#confirm-defender-row").hidden = !config.defenderDice;
+  document.querySelector("#confirm-count-row").hidden = !config.count;
+  document.querySelector("#confirm-some").hidden = !config.count;
+  document.querySelector("#confirm-all").hidden = !config.count;
+  if (config.count) {
+    const input = document.querySelector("#confirm-count");
+    input.min = config.count.min;
+    input.max = config.count.max;
+    input.value = config.count.value;
+  }
+  document.querySelector("#confirm-popup").hidden = false;
+}
+
+function closeConfirm() {
+  pendingConfirm = null;
+  document.querySelector("#confirm-popup").hidden = true;
+}
+
 function onTerritoryClick(id) {
   if (aiRunning) {
     describe(id);
@@ -313,26 +344,35 @@ function onTerritoryClick(id) {
         selected = id;
       } else {
         const from = selected;
-        const chosenDice = Number(document.querySelector("#attack-dice").value);
-        const dice = Math.min(chosenDice, state.territories[from].armies - 1);
-        const result = attack(state, from, id, dice, rng);
-        log(
-          `${TERRITORIES[from].name} attacked ${TERRITORIES[id].name}: ` +
-          `${result.attackerRolls.join(",")} vs ${result.defenderRolls.join(",")}` +
-          (result.captured ? ", captured." : ".")
-        );
-        selected = result.captured ? id : from;
+        const defender = state.players[state.territories[id].owner];
+        openConfirm({
+          kind: "attack", from, to: id,
+          title: `Attack ${TERRITORIES[id].name}?`,
+          text: `${TERRITORIES[from].name} (${state.territories[from].armies} armies) ` +
+            `attacks ${TERRITORIES[id].name} (${defender.name}, ` +
+            `${state.territories[id].armies} armies).` +
+            (defender.isAI ? " AI defender rolls maximum dice." : " Defender chooses dice."),
+          attackerDice: true,
+          defenderDice: !defender.isAI,
+        });
+        return;
       }
     } else if (state.phase === "fortify") {
       if (!selected || state.territories[selected].owner !== state.currentPlayer || selected === id) {
         selected = id;
       } else {
         const from = selected;
-        const count = Number(document.querySelector("#fortify-count").value);
-        fortify(state, from, id, count);
-        log(`${state.players[state.currentPlayer].name} fortified ${count} ` +
-            `arm${count === 1 ? "y" : "ies"} from ${TERRITORIES[from].name} to ${TERRITORIES[id].name}.`);
-        selected = id;
+        const max = state.territories[from].armies - 1;
+        if (max < 1) throw new Error("Leave at least 1 army behind.");
+        openConfirm({
+          kind: "fortify", from, to: id,
+          title: `Fortify ${TERRITORIES[id].name}?`,
+          text: `Move armies from ${TERRITORIES[from].name} ` +
+            `(${state.territories[from].armies}) to ${TERRITORIES[id].name} ` +
+            `(${state.territories[id].armies}). Leave at least 1 behind.`,
+          count: { min: 1, max, value: Math.min(max, Number(document.querySelector("#fortify-count").value) || 1) },
+        });
+        return;
       }
     } else {
       selected = id;
@@ -393,6 +433,72 @@ async function maybeRunAi() {
     render();
   }
 }
+
+document.querySelector("#confirm-cancel").addEventListener("click", () => {
+  if (pendingConfirm?.kind === "capture" && state.pendingCapture) {
+    confirmCaptureMove(state, state.pendingCapture.minMove);
+    log(`Moved ${state.pendingCapture?.minMove ?? ""} armies into the captured territory.`);
+  }
+  closeConfirm();
+  render();
+});
+document.querySelector("#confirm-some").addEventListener("click", () => {
+  const input = document.querySelector("#confirm-count");
+  input.value = Math.max(Number(input.min), Math.ceil(Number(input.max) / 2));
+});
+document.querySelector("#confirm-all").addEventListener("click", () => {
+  const input = document.querySelector("#confirm-count");
+  input.value = input.max;
+});
+document.querySelector("#confirm-ok").addEventListener("click", () => {
+  if (!pendingConfirm) return;
+  const config = pendingConfirm;
+  try {
+    if (config.kind === "attack") {
+      const chosenDice = Number(document.querySelector("#confirm-attacker-dice").value);
+      const dice = Math.min(chosenDice, state.territories[config.from].armies - 1);
+      const defender = state.players[state.territories[config.to].owner];
+      const defenderDice = defender.isAI ? null
+        : Math.min(Number(document.querySelector("#confirm-defender-dice").value),
+                   state.territories[config.to].armies);
+      const result = attack(state, config.from, config.to, dice, rng, null, null,
+                            { defenderDice });
+      log(`${TERRITORIES[config.from].name} attacked ${TERRITORIES[config.to].name}: ` +
+          `${result.attackerRolls.join(",")} vs ${result.defenderRolls.join(",")}` +
+          (result.captured ? ", captured." : "."));
+      selected = result.captured ? config.to : config.from;
+      closeConfirm();
+      if (state.pendingCapture) {
+        const pending = state.pendingCapture;
+        openConfirm({
+          kind: "capture", from: pending.fromId, to: pending.toId,
+          title: `Captured ${TERRITORIES[pending.toId].name}`,
+          text: `How many armies advance from ${TERRITORIES[pending.fromId].name}? ` +
+            `Minimum ${pending.minMove}, maximum ${pending.maxMove}.`,
+          count: { min: pending.minMove, max: pending.maxMove, value: pending.minMove },
+        });
+      }
+    } else if (config.kind === "fortify") {
+      const count = Number(document.querySelector("#confirm-count").value);
+      fortify(state, config.from, config.to, count);
+      log(`${state.players[state.currentPlayer].name} fortified ${count} ` +
+          `arm${count === 1 ? "y" : "ies"} from ${TERRITORIES[config.from].name} ` +
+          `to ${TERRITORIES[config.to].name}.`);
+      selected = config.to;
+      closeConfirm();
+    } else if (config.kind === "capture") {
+      const count = Number(document.querySelector("#confirm-count").value);
+      confirmCaptureMove(state, count);
+      log(`Moved ${count} armies into ${TERRITORIES[config.to].name}.`);
+      selected = config.to;
+      closeConfirm();
+    }
+  } catch (error) {
+    selectedEl.textContent = error.message;
+    closeConfirm();
+  }
+  render();
+});
 
 document.querySelector("#new-game").addEventListener("click", newGame);
 document.querySelector("#play-again").addEventListener("click", newGame);

@@ -2,6 +2,7 @@ import { CONTINENTS, TERRITORIES, territoriesInContinent } from "./map-data.js";
 import {
   attack,
   cardTradeValue,
+  confirmCaptureMove,
   endAttackPhase,
   endTurn,
   findCardSets,
@@ -203,6 +204,12 @@ export function* aiTurnSteps(state, rng, { maxAttacks = 30 } = {}) {
       if (!choice) break;
       const defenderName = state.players[state.territories[choice.toId].owner].name;
       const result = attack(state, choice.fromId, choice.toId, choice.dice, rng);
+      if (state.pendingCapture) {
+        // AI advances all but one on Hard, minimum otherwise.
+        const pending = state.pendingCapture;
+        confirmCaptureMove(state,
+          state.aiDifficulty === "hard" ? pending.maxMove : pending.minMove);
+      }
       attacks += 1;
       yield {
         type: "attack",

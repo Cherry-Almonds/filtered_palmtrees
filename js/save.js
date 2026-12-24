@@ -47,6 +47,7 @@ export function parseSave(json) {
   if (!["easy", "normal", "hard"].includes(state.aiDifficulty)) {
     state.aiDifficulty = "normal";
   }
+  if (state.pendingCapture === undefined) state.pendingCapture = null;
   ensureStats(state);
   validateState(state);
   return {
