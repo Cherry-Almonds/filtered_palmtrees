@@ -17,7 +17,7 @@
 </head>
 <body>
   <header>
-    <h1>Risk Game <span id="build-version">v0.29.8</span></h1>
+    <h1>Risk Game <span id="build-version">v0.29.9</span></h1>
     <p id="status">Loading…</p>
     <ol id="phase-indicator" aria-label="Turn phases">
       <li data-phase="reinforce">Reinforce</li>
@@ -261,6 +261,13 @@
             <option value="auto" selected>Auto (random deal)</option>
             <option value="manual">Manual (draft territories)</option>
             <option value="historical">Historical 1939</option>
+            </select>
+          </label>
+          <label>Historical side
+            <select id="historical-side">
+              <option value="axis">Axis</option>
+              <option value="allies">Allies</option>
+              <option value="ussr">USSR</option>
           </select>
         </label>
         <label>

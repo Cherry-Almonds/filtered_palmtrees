@@ -250,7 +250,7 @@ function render() {
   // claims the whole continent, then that player's color.
   for (const [continentId, continent] of Object.entries(CONTINENTS)) {
     const border = state.mapId === "us" ? US_REGION_BORDERS[continentId]
-      : state.mapId === "europe" || state.mapId === "europe84" ? EUROPE_REGION_BORDERS[continentId]
+      : state.mapId === "europe" ? EUROPE_REGION_BORDERS[continentId] : state.mapId === "europe84" ? null
       : CONTINENT_BORDERS[continentId];
     if (!border) continue;
     const owners = new Set(
