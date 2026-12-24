@@ -41,3 +41,14 @@ document.querySelector("#map-id")?.addEventListener("change", (event) => {
   const side = document.querySelector("#historical-side");
   if (side) side.disabled = !europe;
 });
+
+function preset(players, ai, difficulty, team) {
+  document.querySelector("#player-count").value = String(players);
+  document.querySelector("#ai-count").value = String(ai);
+  document.querySelector("#ai-difficulty").value = difficulty;
+  document.querySelector("#team-mode").value = team;
+  syncSettings();
+}
+document.querySelector("#preset-solo")?.addEventListener("click", () => preset(4, 3, "hard", "none"));
+document.querySelector("#preset-team")?.addEventListener("click", () => preset(4, 2, "hard", "2v2"));
+document.querySelector("#preset-bots")?.addEventListener("click", () => preset(5, 5, "hard", "none"));

@@ -17,7 +17,7 @@
 </head>
 <body>
   <header>
-    <h1>Risk Game <span id="build-version">v0.29.11</span></h1>
+    <h1>Risk Game <span id="build-version">v0.29.12</span></h1>
     <p id="status">Loading…</p>
     <ol id="phase-indicator" aria-label="Turn phases">
       <li data-phase="reinforce">Reinforce</li>
@@ -313,6 +313,11 @@
           </select>
         </label>
         <button id="update-app" type="button" hidden>Update available — reload</button>
+        <div class="presets">
+          <button id="preset-solo" type="button">Solo vs 3 Hard AI</button>
+          <button id="preset-team" type="button">Team 2v2</button>
+          <button id="preset-bots" type="button">5 bot simulation</button>
+        </div>
         <button id="new-game" type="button">New game</button>
         <div id="new-game-confirm" hidden>
           <p id="new-game-summary"></p>
