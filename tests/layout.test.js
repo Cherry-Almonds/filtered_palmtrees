@@ -75,3 +75,11 @@ test("unclaimed continent does not crash render or claim gold border", () => {
   assert.match(main, /battle-attacker/);
   assert.match(main, /battle-arrow/);
 });
+
+test("no europe inset blocks map or breaks render", () => {
+  const html = readFileSync(join(root, "index.html"), "utf8");
+  const main = readFileSync(join(root, "js/main.js"), "utf8");
+  assert.doesNotMatch(html, /europe-inset/);
+  assert.doesNotMatch(main, /renderEuropeInset/);
+  assert.match(main, /europe-main/);
+});

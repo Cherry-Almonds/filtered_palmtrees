@@ -178,7 +178,8 @@ function render() {
         + (selected === id ? " selected" : "")
         + (legalTargets.has(id) ? " legal-target" : "")
         + (battleHighlight?.fromId === id ? " battle-attacker" : "")
-        + (battleHighlight?.toId === id ? " battle-defender" : ""),
+        + (battleHighlight?.toId === id ? " battle-defender" : "")
+        + (territory.continent === "europe" ? " europe-main" : ""),
       filter: "url(#land-shadow)",
     });
     polygon.addEventListener("click", () => onTerritoryClick(id));
@@ -267,7 +268,6 @@ function render() {
   document.querySelector("#end-turn").hidden = state.phase !== "fortify";
   document.querySelector("#end-attack").disabled = state.phase !== "attack";
   document.querySelector("#end-turn").disabled = state.phase !== "fortify";
-  renderEuropeInset();
   renderPlayers();
   renderCards();
   renderLog();
@@ -281,45 +281,6 @@ function render() {
       aiScheduled = false;
       maybeRunAi();
     }, 60);
-  }
-}
-
-function renderEuropeInset() {
-  const svg = document.querySelector("#europe-map");
-  if (!svg) return;
-  svg.innerHTML = "";
-  const europe = territoriesInContinent("europe");
-  const shown = new Set(europe);
-  for (const id of europe) {
-    for (const neighbor of TERRITORIES[id].neighbors) shown.add(neighbor);
-  }
-  for (const id of shown) {
-    const owner = state.players[state.territories[id].owner]
-      ?? { color: "#808b96", name: "Unclaimed" };
-    const polygon = make("path", {
-      d: TERRITORY_PATHS[id], "fill-rule": "evenodd", fill: owner.color,
-      class: "territory europe-territory" + (selected === id ? " selected" : ""),
-      opacity: europe.includes(id) ? "1" : "0.45",
-    });
-    polygon.addEventListener("click", () => onTerritoryClick(id));
-    const title = make("title");
-    title.textContent = `${TERRITORIES[id].name}: ${owner.name}, ${state.territories[id].armies} armies`;
-    polygon.append(title);
-    svg.append(polygon);
-  }
-  for (const id of europe) {
-    const anchor = TERRITORY_ANCHORS[id];
-    const owner = state.players[state.territories[id].owner];
-    const name = make("text", { x: anchor.x, y: anchor.y - 8, class: "europe-name" });
-    name.textContent = SHORT_LABELS[id] ?? TERRITORIES[id].name;
-    svg.append(name);
-    svg.append(make("circle", {
-      cx: anchor.x, cy: anchor.y + 8, r: 12, class: "army-badge",
-      fill: owner?.color ?? "#808b96",
-    }));
-    const armies = make("text", { x: anchor.x, y: anchor.y + 12, class: "army-count" });
-    armies.textContent = state.territories[id].armies;
-    svg.append(armies);
   }
 }
 
