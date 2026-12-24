@@ -6,5 +6,5 @@
     "test": "node --test"
   },
   "type": "module",
-  "version": "0.27.3"
+  "version": "0.27.4"
 }

@@ -436,6 +436,27 @@ function renderPlayers() {
   }
 }
 
+function portraitSvg(owner) {
+  const themes = [
+    { name: "Samurai", hat: '<path d="M14 18 Q32 2 50 18 L44 22 Q32 12 20 22 Z" fill="#222"/><rect x="28" y="4" width="8" height="10" fill="#c0392b"/>', weapon: '<line x1="48" y1="38" x2="62" y2="20" stroke="#ddd" stroke-width="4"/>' },
+    { name: "French 1800s", hat: '<rect x="16" y="8" width="32" height="14" rx="4" fill="#1a5276"/><rect x="14" y="20" width="36" height="5" fill="#f1c40f"/>', weapon: '<line x1="50" y1="58" x2="58" y2="24" stroke="#7e5109" stroke-width="4"/>' },
+    { name: "German WWI", hat: '<path d="M14 22 Q32 4 50 22 L50 26 L14 26 Z" fill="#4d5656"/><circle cx="32" cy="8" r="4" fill="#f1c40f"/>', weapon: '<line x1="50" y1="58" x2="60" y2="28" stroke="#222" stroke-width="4"/>' },
+    { name: "American", hat: '<rect x="16" y="10" width="32" height="12" rx="3" fill="#2e5a3c"/><rect x="12" y="20" width="40" height="5" fill="#2e5a3c"/>', weapon: '<text x="32" y="48" font-size="16" text-anchor="middle" fill="#fff">★</text>' },
+    { name: "British", hat: '<rect x="18" y="4" width="28" height="20" rx="3" fill="#922b21"/><rect x="14" y="22" width="36" height="5" fill="#222"/>', weapon: '<line x1="50" y1="58" x2="58" y2="24" stroke="#7e5109" stroke-width="4"/>' },
+    { name: "Roman", hat: '<path d="M14 24 Q32 2 50 24 L44 24 Q32 12 20 24 Z" fill="#b7950b"/><rect x="28" y="2" width="8" height="14" fill="#c0392b"/>', weapon: '<rect x="46" y="34" width="14" height="22" rx="4" fill="#922b21" stroke="#f1c40f"/>' },
+  ];
+  const order = themes.map((theme, index) => ({ theme, key: (state.seed * (index + 3)) % 97 }))
+    .sort((a, b) => a.key - b.key).map((entry) => entry.theme);
+  const theme = order[owner.id % order.length];
+  return `<svg viewBox="0 0 64 64" role="img" aria-label="${theme.name} portrait">` +
+    `<circle cx="32" cy="32" r="30" fill="${owner.color}"/>` +
+    `<ellipse cx="32" cy="52" rx="18" ry="12" fill="${owner.color}" stroke="#fff" stroke-width="2"/>` +
+    `<circle cx="32" cy="30" r="15" fill="#f5cba7" stroke="#7e5109"/>` +
+    `<circle cx="26" cy="29" r="2" fill="#222"/><circle cx="38" cy="29" r="2" fill="#222"/>` +
+    `<path d="M25 38 Q32 34 39 38" stroke="#922b21" stroke-width="3" fill="none"/>` +
+    theme.hat + theme.weapon + `</svg>`;
+}
+
 function renderCards() {
   const player = state.players[state.currentPlayer];
   const info = document.querySelector("#card-info");
@@ -458,7 +479,7 @@ function renderCards() {
       .map((icon, index) => ({ icon, key: (state.seed * (index + 3)) % 97 }))
       .sort((a, b) => a.key - b.key)
       .map((entry) => entry.icon);
-    portrait.textContent = portraitOrder[owner.id % portraitOrder.length];
+    portrait.innerHTML = portraitSvg(owner);
     portrait.title = `${owner.name} portrait`;
     heading.append(portrait, `${owner.name} (${owner.cards.length})`);
     heading.style.color = owner.color;

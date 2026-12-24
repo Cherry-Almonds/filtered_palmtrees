@@ -440,3 +440,21 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
   width:2rem; height:2rem; border-radius:50%; margin-right:0.4rem;
   border:2px solid #fff; font-size:1.05rem; vertical-align:middle;
 }
+
+.player-portrait { width:3rem; height:3rem; overflow:hidden; background:none !important; }
+.player-portrait svg { width:100%; height:100%; display:block; }
+#settings-panel, #log-panel {
+  position: fixed; right: 0.6rem; top: 3.4rem; z-index: 30;
+  max-height: 82dvh; overflow: auto;
+}
+#new-game-confirm {
+  position: fixed; inset: 0; z-index: 50; display: flex;
+  align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.55);
+}
+#new-game-confirm[hidden] { display: none; }
+#new-game-confirm > * { margin: 0.3rem; }
+#new-game-summary {
+  background: #17202a; border: 2px solid #f9e79f; border-radius: 12px;
+  padding: 1rem; max-width: min(520px, 92vw);
+}
