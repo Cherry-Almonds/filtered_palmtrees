@@ -87,10 +87,10 @@ export function placeReinforcement(state, territoryId, count = 1) {
 
 export function validateAttack(state, fromId, toId, diceCount, defenderDiceChoice = null) {
   if (state.phase !== "attack") throw new Error("You can only attack in the attack phase.");
-  if (state.pendingCapture) throw new Error("Confirm how many armies move into the captured territory first.");
   if (state.players[state.currentPlayer].cards.length >= 6) {
     throw new Error("You have 6 or more cards: trade sets until you hold 4 or fewer before attacking again.");
   }
+  if (state.pendingCapture) throw new Error("Confirm how many armies move into the captured territory first.");
   const from = state.territories[fromId];
   const to = state.territories[toId];
   if (!from || !to) throw new Error("Unknown territory.");

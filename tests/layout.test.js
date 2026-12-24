@@ -42,3 +42,12 @@ test("map fits the page and supports zoom and pan", () => {
   assert.match(main, /addEventListener\("pointermove"/);
   assert.match(main, /suppressClick/);
 });
+
+test("battle presentation: dice overlay, phase indicator, sound toggle", () => {
+  const html = readFileSync(join(root, "index.html"), "utf8");
+  assert.match(html, /id="battle-overlay"/);
+  assert.match(html, /id="phase-indicator"/);
+  assert.match(html, /id="sound-toggle"/);
+  const main = readFileSync(join(root, "js/main.js"), "utf8");
+  assert.match(main, /showBattle/);
+});

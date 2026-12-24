@@ -276,3 +276,58 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
   .cards-bar { max-height: 28dvh; }
   h1 { display: none; }
 }
+
+#phase-indicator {
+  display: flex;
+  gap: 0.35rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex-wrap: wrap;
+}
+#phase-indicator li {
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.12);
+  color: #d6dbdf;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+#phase-indicator li.active {
+  background: #f9e79f;
+  color: #17202a;
+}
+#battle-overlay {
+  position: absolute;
+  left: 50%;
+  top: 18%;
+  transform: translateX(-50%);
+  z-index: 6;
+  background: rgba(23,32,42,0.94);
+  border: 2px solid #f9e79f;
+  border-radius: 16px;
+  padding: 0.8rem 1.1rem;
+  text-align: center;
+  pointer-events: none;
+  animation: battle-pop 240ms ease-out;
+  min-width: 240px;
+}
+@keyframes battle-pop {
+  from { transform: translateX(-50%) scale(0.85); opacity: 0; }
+  to { transform: translateX(-50%) scale(1); opacity: 1; }
+}
+.battle-dice {
+  display: flex;
+  gap: 1.4rem;
+  justify-content: center;
+}
+.battle-dice span { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.battle-dice p { font-size: 2.2rem; margin: 0.2rem 0; letter-spacing: 0.15em; }
+#battle-attacker-dice { color: #f1948a; }
+#battle-defender-dice { color: #85c1e9; }
+.territory.legal-target { animation: legal-pulse 1.1s ease-in-out infinite; }
+@keyframes legal-pulse {
+  0%, 100% { stroke-width: 3; }
+  50% { stroke-width: 5.5; }
+}
+.confirm-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }

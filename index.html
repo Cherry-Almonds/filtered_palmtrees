@@ -19,6 +19,12 @@
   <header>
     <h1>Risk Game</h1>
     <p id="status">Loading…</p>
+    <ol id="phase-indicator" aria-label="Turn phases">
+      <li data-phase="reinforce">Reinforce</li>
+      <li data-phase="attack">Attack</li>
+      <li data-phase="fortify">Fortify</li>
+      <li data-phase="end">End turn</li>
+    </ol>
     <nav class="header-actions" aria-label="Panels">
       <button id="toggle-players" type="button">Players</button>
       <button id="toggle-settings" type="button" aria-expanded="false">Settings</button>
@@ -54,6 +60,14 @@
         <button id="zoom-reset" type="button">Fit</button>
       </div>
 
+      <div id="battle-overlay" hidden aria-live="polite">
+        <p id="battle-title"></p>
+        <div class="battle-dice">
+          <div><span>Attacker</span><p id="battle-attacker-dice"></p></div>
+          <div><span>Defender</span><p id="battle-defender-dice"></p></div>
+        </div>
+        <p id="battle-result"></p>
+      </div>
       <p id="selected" class="selected-bar">Click a territory. Drag to pan, scroll or pinch to zoom.</p>
       <p id="offline-status" class="hint offline-status"></p>
 
@@ -149,6 +163,13 @@
         <label>
           Seed (optional, for testing)
           <input id="seed" type="number" placeholder="Blank = random setup">
+        </label>
+        <label>
+          Sound
+          <select id="sound-toggle">
+            <option value="on" selected>On</option>
+            <option value="off">Off</option>
+          </select>
         </label>
         <button id="update-app" type="button" hidden>Update available — reload</button>
         <button id="new-game" type="button">New game</button>

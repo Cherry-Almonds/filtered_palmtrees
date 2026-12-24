@@ -41,6 +41,44 @@ function autosave() {
   }
 }
 
+const DICE_FACES = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+let battleTimer = null;
+let audioContext = null;
+
+function playTone(frequency, duration = 0.12) {
+  if (document.querySelector("#sound-toggle")?.value === "off") return;
+  try {
+    audioContext ??= new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.08, audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+    oscillator.connect(gain).connect(audioContext.destination);
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + duration);
+  } catch {
+    // Sound is optional; never block the game on audio.
+  }
+}
+
+function showBattle(fromId, toId, result) {
+  const overlay = document.querySelector("#battle-overlay");
+  document.querySelector("#battle-title").textContent =
+    `${TERRITORIES[fromId].name} → ${TERRITORIES[toId].name}`;
+  document.querySelector("#battle-attacker-dice").textContent =
+    result.attackerRolls.map((roll) => DICE_FACES[roll]).join(" ");
+  document.querySelector("#battle-defender-dice").textContent =
+    result.defenderRolls.map((roll) => DICE_FACES[roll]).join(" ");
+  document.querySelector("#battle-result").textContent = result.captured
+    ? `Captured ${TERRITORIES[toId].name}!`
+    : "Territory held.";
+  overlay.hidden = false;
+  playTone(result.captured ? 660 : 330, result.captured ? 0.22 : 0.12);
+  clearTimeout(battleTimer);
+  battleTimer = setTimeout(() => { overlay.hidden = true; }, 1500);
+}
+
 function render() {
   validateState(state);
   autosave();
@@ -57,6 +95,9 @@ function render() {
     : `${player.name}: ${state.phase}` +
       (state.reinforcements > 0 ? `, place ${state.reinforcements}${breakdownText}` : "");
 
+  for (const item of document.querySelectorAll("#phase-indicator li")) {
+    item.classList.toggle("active", item.dataset.phase === state.phase);
+  }
   svg.innerHTML = "";
   const NS = "http://www.w3.org/2000/svg";
   const make = (tag, attrs = {}) => {
@@ -420,6 +461,7 @@ async function maybeRunAi() {
     aiRunning = true;
     try {
       for (const action of aiTurnSteps(state, rng)) {
+        if (action.type === "attack") showBattle(action.fromId, action.toId, action);
         log(action.message);
         render();
         await delay(action.type === "attack" ? 550 : action.type === "reinforce" ? 90 : 300);
@@ -463,6 +505,7 @@ document.querySelector("#confirm-ok").addEventListener("click", () => {
                    state.territories[config.to].armies);
       const result = attack(state, config.from, config.to, dice, rng, null, null,
                             { defenderDice });
+      showBattle(config.from, config.to, result);
       log(`${TERRITORIES[config.from].name} attacked ${TERRITORIES[config.to].name}: ` +
           `${result.attackerRolls.join(",")} vs ${result.defenderRolls.join(",")}` +
           (result.captured ? ", captured." : "."));
