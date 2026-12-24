@@ -208,7 +208,10 @@ export function hasFortifyPath(state, fromId, toId) {
     const current = queue.shift();
     if (current === toId) return true;
     for (const neighbor of TERRITORIES[current].neighbors) {
-      if (!seen.has(neighbor) && state.territories[neighbor].owner === owner) {
+      const neighborOwner = state.territories[neighbor].owner;
+      const passable = neighborOwner === owner
+        || isTeammate(state, owner, neighborOwner);
+      if (!seen.has(neighbor) && passable) {
         seen.add(neighbor);
         queue.push(neighbor);
       }
@@ -228,7 +231,7 @@ export function fortify(state, fromId, toId, count) {
     throw new Error("Fortify between your own territories.");
   }
   if (count < 1 || count >= from.armies) throw new Error("Leave at least 1 army behind.");
-  if (!hasFortifyPath(state, fromId, toId)) throw new Error("No connected path through your territories.");
+  if (!hasFortifyPath(state, fromId, toId)) throw new Error("No connected path through your or allied territories.");
   from.armies -= count;
   to.armies += count;
   state.fortifiedThisTurn = true;

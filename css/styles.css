@@ -404,3 +404,5 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
   max-width: min(520px, 92vw);
 }
 #attack-session p { margin: 0 0 0.4rem; font-weight: 700; }
+
+.territory.ally-territory { stroke: #82e0aa; stroke-width: 3.5; stroke-dasharray: 6 4; }

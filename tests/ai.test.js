@@ -193,3 +193,25 @@ test("US map has 42 territories, 9 regions, optional blizzards", () => {
   validateState(state);
   createGame({ playerNames: ["A", "B"], seed: 1 });
 });
+
+test("teammates cannot be attacked, fortify passes through allies", async () => {
+  const { attack, fortify, hasFortifyPath } = await import("../js/rules.js");
+  const state = createGame({
+    playerNames: ["A", "B", "C", "D"], seed: 3, aiCount: 3, teamMode: "2v2",
+  });
+  // A (team 0) owns alaska + alberta, ally C owns northwest-territory between.
+  for (const id of Object.keys(state.territories)) {
+    state.territories[id] = { owner: 1, armies: 1 };
+  }
+  state.territories.alaska = { owner: 0, armies: 5 };
+  state.territories["northwest-territory"] = { owner: 2, armies: 1 };
+  state.territories.alberta = { owner: 0, armies: 1 };
+  state.currentPlayer = 0;
+  state.phase = "attack";
+  assert.throws(() => attack(state, "alaska", "northwest-territory", 3, createRng(1)),
+    /teammate/);
+  assert.equal(hasFortifyPath(state, "alaska", "alberta"), true);
+  state.phase = "fortify";
+  fortify(state, "alaska", "alberta", 2);
+  assert.equal(state.territories.alberta.armies, 3);
+});

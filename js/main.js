@@ -114,15 +114,17 @@ function render() {
       breakdown.continents.map((c) => ` + ${c.bonus} ${c.name}`).join("") +
       (breakdown.capitalBonus ? " + 1 capital" : "") + ")"
     : "";
+  const teamLabel = state.teamMode && state.teamMode !== "none"
+    ? ` (Team ${player.team + 1})` : "";
   statusEl.textContent = state.phase === "capital-draft"
-    ? `${player.name}: choose your capital (reverse order draft)`
+    ? `${player.name}${teamLabel}: choose your capital (reverse order draft)`
     : state.phase === "setup-claim"
-    ? `${player.name}: claim a territory`
+    ? `${player.name}${teamLabel}: claim a territory`
     : state.phase === "setup-place"
-      ? `${player.name}: place setup armies (${state.setup.remainingArmies[state.currentPlayer]} left)`
+      ? `${player.name}${teamLabel}: place setup armies (${state.setup.remainingArmies[state.currentPlayer]} left)`
       : state.phase === "gameOver"
     ? `${state.players[state.winner].name} wins`
-    : `${player.name}: ${state.phase}` +
+    : `${player.name}${teamLabel}: ${state.phase}` +
       (state.reinforcements > 0 ? `, place ${state.reinforcements}${breakdownText}` : "");
 
   for (const item of document.querySelectorAll("#phase-indicator li")) {
@@ -204,7 +206,13 @@ function render() {
         + (legalTargets.has(id) ? " legal-target" : "")
         + (battleHighlight?.fromId === id ? " battle-attacker" : "")
         + (battleHighlight?.toId === id ? " battle-defender" : "")
-        + (territory.continent === "europe" ? " europe-main" : ""),
+        + (territory.continent === "europe" ? " europe-main" : "")
+        + (state.teamMode && state.teamMode !== "none"
+          && state.territories[id].owner >= 0
+          && state.players[state.territories[id].owner]?.team
+            === state.players[state.currentPlayer]?.team
+          && state.territories[id].owner !== state.currentPlayer
+          ? " ally-territory" : ""),
       filter: "url(#land-shadow)",
     });
     polygon.addEventListener("click", () => onTerritoryClick(id));
@@ -356,7 +364,7 @@ function renderPlayers() {
     dot.style.background = player.color;
     const text = document.createElement("span");
     text.textContent =
-      `${player.name} · ${player.isAI ? "AI" : "Human"} · ` +
+      `${player.name}${state.teamMode && state.teamMode !== "none" ? ` · Team ${player.team + 1}` : ""} · ${player.isAI ? "AI" : "Human"} · ` +
       `${player.alive ? "Alive" : "Eliminated"} · ` +
       `${territories.length} territories · ${armies} armies · ` +
       `${player.cards.length} cards` +
