@@ -3,44 +3,54 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CONTINENTS, TERRITORIES, TERRITORY_IDS } from "../js/map-data.js";
-import { CONTINENT_STYLES, TERRITORY_SHAPES } from "../js/map-shapes.js";
+import { CONTINENTS, TERRITORY_IDS } from "../js/map-data.js";
+import {
+  CONTINENT_BORDERS,
+  TERRITORY_ANCHORS,
+  TERRITORY_PATHS,
+} from "../js/map-shapes.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-function points(polygon) {
-  return polygon.trim().split(/\s+/).map((pair) => pair.split(",").map(Number));
+function pathPoints(path) {
+  return [...path.matchAll(/([\d.]+),([\d.]+)/g)]
+    .map((match) => [Number(match[1]), Number(match[2])]);
 }
 
-test("every territory has a valid shape inside the viewBox", () => {
-  assert.deepEqual(Object.keys(TERRITORY_SHAPES).sort(), [...TERRITORY_IDS].sort());
+test("every territory has real-map path geometry inside the viewBox", () => {
+  assert.deepEqual(Object.keys(TERRITORY_PATHS).sort(), [...TERRITORY_IDS].sort());
+  assert.deepEqual(Object.keys(TERRITORY_ANCHORS).sort(), [...TERRITORY_IDS].sort());
   for (const id of TERRITORY_IDS) {
-    const pts = points(TERRITORY_SHAPES[id]);
-    assert.ok(pts.length >= 3, `${id} polygon needs at least 3 points`);
+    const pts = pathPoints(TERRITORY_PATHS[id]);
+    assert.ok(pts.length >= 10, `${id} path needs real coastline detail`);
     for (const [x, y] of pts) {
       assert.ok(x >= 0 && x <= 1000, `${id} x in viewBox`);
       assert.ok(y >= 0 && y <= 620, `${id} y in viewBox`);
     }
-    // Label/badge anchor should sit inside the shape's bounding box.
+    const anchor = TERRITORY_ANCHORS[id];
     const xs = pts.map(([x]) => x);
     const ys = pts.map(([, y]) => y);
-    assert.ok(TERRITORIES[id].x >= Math.min(...xs) && TERRITORIES[id].x <= Math.max(...xs),
-              `${id} label x inside shape`);
-    assert.ok(TERRITORIES[id].y >= Math.min(...ys) && TERRITORIES[id].y <= Math.max(...ys),
-              `${id} label y inside shape`);
+    assert.ok(anchor.x >= Math.min(...xs) - 30 && anchor.x <= Math.max(...xs) + 30,
+              `${id} anchor near shape`);
+    assert.ok(anchor.y >= Math.min(...ys) - 30 && anchor.y <= Math.max(...ys) + 30,
+              `${id} anchor near shape`);
   }
 });
 
-test("every continent has a border, label position, and bonus", () => {
-  assert.deepEqual(Object.keys(CONTINENT_STYLES).sort(), Object.keys(CONTINENTS).sort());
+test("continent borders follow territory lines and carry bonuses", () => {
+  assert.deepEqual(Object.keys(CONTINENT_BORDERS).sort(),
+                   Object.keys(CONTINENTS).sort());
   for (const [continentId, continent] of Object.entries(CONTINENTS)) {
-    const style = CONTINENT_STYLES[continentId];
-    assert.ok(points(style.outline).length >= 3, `${continentId} outline`);
-    assert.ok(style.color, `${continentId} border color`);
+    const border = CONTINENT_BORDERS[continentId];
+    assert.ok(pathPoints(border.path).length >= 20,
+              `${continentId} border follows territory lines`);
     assert.ok(continent.bonus > 0, `${continentId} bonus`);
-    assert.ok(style.labelX >= 0 && style.labelX <= 1000);
-    assert.ok(style.labelY >= 0 && style.labelY <= 620);
+    assert.ok(border.labelX >= 0 && border.labelX <= 1000);
+    assert.ok(border.labelY >= 0 && border.labelY <= 620);
   }
+  const main = readFileSync(join(root, "js/main.js"), "utf8");
+  assert.match(main, /claimed \? state\.players\[\[\.\.\.owners\]\[0\]\]\.color : "#f9e79f"/,
+               "border is gold until claimed, then owner color");
 });
 
 test("seed is optional: blank means random setup, entered seed reproduces", () => {

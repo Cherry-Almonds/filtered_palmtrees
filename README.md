@@ -122,10 +122,13 @@ pressure, fortify to front), player panel with human/AI/alive status,
 territories, armies, cards and continents, elimination banner, win
 panel with game stats, full-page map layout with zoom/pan, dismissible
 players/elimination/win popups over the map, collapsible settings and
-log, all players' cards in a bottom bar, standard world-map territory
-shapes with visible names, continent borders and bonus labels
-(gold border when claimed), ocean gradient, random territory/unit
-setup by default with optional seed for testing, offline PWA.
+log, all players' cards in a bottom bar, real world-map territory geometry derived from Natural Earth
+public-domain data (countries grouped/split into the 42 territories,
+regenerate with `tools/build-map-shapes.py`), visible names, continent
+borders following the exact territory lines (gold until claimed, then
+the claiming player's color) with bonus labels, ocean gradient,
+random territory/unit setup by default with optional seed for
+testing, offline PWA.
 
 Next milestones:
 1. AI difficulty levels and stronger heuristics.
@@ -174,7 +177,8 @@ elimination card transfer
 - [ ] Players popup opens over the map and dismisses.
 - [ ] Settings and Log panels collapse; cards for all players show at bottom.
 - [ ] Territory shapes/names resemble the standard world map.
-- [ ] Continent borders and bonus labels are visible; claimed continent turns gold.
+- [ ] Continent borders follow territory lines and stay gold until claimed.
+- [ ] Claiming a continent turns its border and label to the owner's color.
 - [ ] New game with blank seed randomizes deal and unit placement.
 - [ ] New game with an entered seed reproduces that setup.
 - [ ] Same seed produces the same initial deal.

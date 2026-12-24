@@ -4,7 +4,7 @@ import { attack, cardTradeValue, endAttackPhase, endTurn, fortify, placeReinforc
 import { cardLabel } from "./cards.js";
 import { clearSave, loadFromStorage, parseSave, saveToStorage, serializeSave } from "./save.js";
 import { aiTurnSteps } from "./ai.js";
-import { CONTINENT_STYLES, SHORT_LABELS, TERRITORY_SHAPES } from "./map-shapes.js";
+import { CONTINENT_BORDERS, SHORT_LABELS, TERRITORY_ANCHORS, TERRITORY_PATHS } from "./map-shapes.js";
 import { createRng } from "./rng.js";
 
 const svg = document.querySelector("#map");
@@ -85,8 +85,8 @@ function render() {
       drawnEdges.add(key);
       if (key === "alaska|kamchatka") continue; // wrap markers instead
       svg.append(make("line", {
-        x1: TERRITORIES[id].x, y1: TERRITORIES[id].y,
-        x2: TERRITORIES[neighbor].x, y2: TERRITORIES[neighbor].y,
+        x1: TERRITORY_ANCHORS[id].x, y1: TERRITORY_ANCHORS[id].y,
+        x2: TERRITORY_ANCHORS[neighbor].x, y2: TERRITORY_ANCHORS[neighbor].y,
         class: "edge",
       }));
     }
@@ -105,8 +105,9 @@ function render() {
   for (const id of TERRITORY_IDS) {
     const territory = TERRITORIES[id];
     const owner = state.players[state.territories[id].owner];
-    const polygon = make("polygon", {
-      points: TERRITORY_SHAPES[id],
+    const polygon = make("path", {
+      d: TERRITORY_PATHS[id],
+      "fill-rule": "evenodd",
       fill: owner.color,
       class: "territory"
         + (selected === id ? " selected" : "")
@@ -121,24 +122,24 @@ function render() {
     svg.append(polygon);
   }
 
-  // Visible continent borders and bonus labels. A claimed continent
-  // gets a gold, thicker border so the bonus is obvious at a glance.
+  // Continent borders follow the exact territory lines (union
+  // boundary of the continent's territories). Gold until one player
+  // claims the whole continent, then that player's color.
   for (const [continentId, continent] of Object.entries(CONTINENTS)) {
-    const style = CONTINENT_STYLES[continentId];
+    const border = CONTINENT_BORDERS[continentId];
     const owners = new Set(
       territoriesInContinent(continentId).map((id) => state.territories[id].owner)
     );
     const claimed = owners.size === 1;
-    for (const outline of [style.outline, ...(style.extraOutlines ?? [])]) {
-      svg.append(make("polygon", {
-        points: outline,
-        class: `continent-border${claimed ? " claimed" : ""}`,
-        stroke: claimed ? "#f9e79f" : style.color,
-      }));
-    }
+    const claimColor = claimed ? state.players[[...owners][0]].color : "#f9e79f";
+    svg.append(make("path", {
+      d: border.path,
+      class: `continent-border${claimed ? " claimed" : ""}`,
+      stroke: claimColor,
+    }));
     const label = make("text", {
-      x: style.labelX, y: style.labelY, class: "continent-label",
-      fill: claimed ? "#f9e79f" : style.color,
+      x: border.labelX, y: border.labelY, class: "continent-label",
+      fill: claimColor,
     });
     label.textContent = claimed
       ? `${continent.name} +${continent.bonus} · ${state.players[[...owners][0]].name}`
@@ -156,16 +157,17 @@ function render() {
   // Territory names and army badges.
   for (const id of TERRITORY_IDS) {
     const territory = TERRITORIES[id];
+    const anchor = TERRITORY_ANCHORS[id];
     const name = make("text", {
-      x: territory.x, y: territory.y - 10, class: "territory-name",
+      x: anchor.x, y: anchor.y - 10, class: "territory-name",
     });
     name.textContent = SHORT_LABELS[id] ?? territory.name;
     svg.append(name);
     svg.append(make("circle", {
-      cx: territory.x, cy: territory.y + 9, r: 11, class: "army-badge",
+      cx: anchor.x, cy: anchor.y + 9, r: 11, class: "army-badge",
     }));
     const armies = make("text", {
-      x: territory.x, y: territory.y + 13, class: "territory-label",
+      x: anchor.x, y: anchor.y + 13, class: "territory-label",
     });
     armies.textContent = state.territories[id].armies;
     svg.append(armies);

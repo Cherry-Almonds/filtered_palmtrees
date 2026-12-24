@@ -59,12 +59,13 @@ svg:active { cursor: grabbing; }
 .territory.legal-target { stroke: #f9e79f; stroke-width: 3.5; fill-opacity: 1; }
 .continent-border {
   fill: none;
-  stroke-width: 4;
+  stroke: #f9e79f;
+  stroke-width: 3;
   stroke-linejoin: round;
   opacity: 0.95;
   pointer-events: none;
 }
-.continent-border.claimed { stroke-width: 7; }
+.continent-border.claimed { stroke-width: 5; }
 .continent-label {
   font-size: 17px;
   font-weight: 800;
