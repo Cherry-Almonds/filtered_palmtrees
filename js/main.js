@@ -9,6 +9,7 @@ import { US_REGION_BORDERS, US_TERRITORY_ANCHORS, US_TERRITORY_PATHS } from "./u
 import { US_REGION_COLORS } from "./us-map-data.js";
 import { EUROPE_REGION_BORDERS, EUROPE_TERRITORY_ANCHORS, EUROPE_TERRITORY_PATHS } from "./europe-map-shapes.js";
 import { EUROPE_REGION_COLORS } from "./europe-map-data.js";
+import { EUROPE_GREY_LAND } from "./europe-grey-land.js";
 import { bindSettings, syncSettings } from "./settings.js";
 bindSettings();
 import { createRng } from "./rng.js";
@@ -200,8 +201,8 @@ function render() {
 
   if (state.mapId === "europe") {
     svg.append(make("path", {
-      d: "M0,470 L360,470 L520,520 L760,500 L1200,470 L1200,620 L0,620 Z M980,0 L1200,0 L1200,620 L980,620 L1020,420 L980,220 Z",
-      fill: "#808b96", opacity: "0.55", class: "unplayable-land",
+      d: EUROPE_GREY_LAND, fill: "#808b96", opacity: "0.8",
+      class: "unplayable-land", "fill-rule": "evenodd",
     }));
   }
 
@@ -262,7 +263,16 @@ function render() {
       stroke: claimColor,
       style: `stroke:${claimColor}`,
     }));
-    if (state.mapId === "us" || state.mapId === "europe") continue;
+    if (state.mapId === "us") continue;
+    if (state.mapId === "europe") {
+      const ids = territoriesInContinent(continentId);
+      const cx = ids.reduce((s, id) => s + anchorFor(id).x, 0) / ids.length;
+      const cy = ids.reduce((s, id) => s + anchorFor(id).y, 0) / ids.length;
+      const label = make("text", { x: cx, y: cy - 24, class: "continent-label region-label", fill: claimColor });
+      label.textContent = `${continent.name} +${continent.bonus}`;
+      svg.append(label);
+      continue;
+    }
     const label = make("text", {
       x: border.labelX, y: border.labelY, class: "continent-label",
       fill: claimColor,

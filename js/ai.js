@@ -372,7 +372,7 @@ export function continentDesirability(continentId) {
   const continent = CONTINENTS[continentId];
   const total = territoriesInContinent(continentId).length;
   const entries = continentEntryBorders(continentId);
-  return continent.bonus * 1.4 - total * 0.7 - entries * 1.1;
+  return continent.bonus * 2.2 / Math.max(1, total + entries) * 4 - total * 0.35 - entries * 0.9;
 }
 
 export function aiSetupStep(state, rng = null) {

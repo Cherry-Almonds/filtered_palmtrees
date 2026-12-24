@@ -479,3 +479,12 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 }
 
 #elimination-banner { transition: opacity 0.4s ease; }
+
+.region-label { font-size: 15px; font-weight: 800; paint-order: stroke; stroke: #0d1b2a; stroke-width: 4px; }
+@media (max-width: 700px) {
+  .cards-bar { max-height: 18dvh; padding: 0.25rem; }
+  .player-portrait { width: 2rem; height: 2rem; }
+  #map-wrap { touch-action: none; }
+  .zoom-controls button { min-width: 2.6rem; min-height: 2.6rem; }
+  header h1 { font-size: 1rem; }
+}
