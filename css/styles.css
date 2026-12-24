@@ -406,3 +406,16 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 #attack-session p { margin: 0 0 0.4rem; font-weight: 700; }
 
 .territory.ally-territory { stroke: #82e0aa; stroke-width: 3.5; stroke-dasharray: 6 4; }
+
+#region-legend {
+  position: absolute; right: 0.6rem; top: 3.2rem; z-index: 5;
+  background: rgba(13,27,42,0.92); border: 2px solid #f9e79f;
+  border-radius: 0.8rem; padding: 0.5rem 0.7rem; font-size: 0.82rem;
+}
+#region-legend h2 { margin: 0 0 0.35rem; font-size: 0.9rem; color: #f9e79f; }
+#region-legend p { margin: 0.18rem 0; }
+.legend-swatch {
+  display: inline-block; width: 0.85rem; height: 0.85rem;
+  border: 2px solid #fff; border-radius: 3px; margin-right: 0.4rem;
+  vertical-align: -0.12rem;
+}

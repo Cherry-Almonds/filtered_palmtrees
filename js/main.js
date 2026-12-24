@@ -5,18 +5,16 @@ import { cardLabel } from "./cards.js";
 import { clearSave, loadFromStorage, parseSave, saveToStorage, serializeSave } from "./save.js";
 import { aiCapitalStep, aiSetupStep, aiTurnSteps } from "./ai.js";
 import { CONTINENT_BORDERS, SHORT_LABELS, TERRITORY_ANCHORS, TERRITORY_PATHS } from "./map-shapes.js";
+import { US_REGION_BORDERS, US_TERRITORY_ANCHORS, US_TERRITORY_PATHS } from "./us-map-shapes.js";
+import { US_REGION_COLORS } from "./us-map-data.js";
 import { createRng } from "./rng.js";
 
 const svg = document.querySelector("#map");
 function anchorFor(id) {
-  return state?.mapId === "us"
-    ? { x: TERRITORIES[id].x, y: TERRITORIES[id].y }
-    : TERRITORY_ANCHORS[id];
+  return state?.mapId === "us" ? US_TERRITORY_ANCHORS[id] : TERRITORY_ANCHORS[id];
 }
 function pathFor(id) {
-  if (state?.mapId !== "us") return TERRITORY_PATHS[id];
-  const { x, y } = TERRITORIES[id];
-  return `M${x - 44},${y - 34} L${x + 44},${y - 34} L${x + 44},${y + 34} L${x - 44},${y + 34} Z`;
+  return state?.mapId === "us" ? US_TERRITORY_PATHS[id] : TERRITORY_PATHS[id];
 }
 const statusEl = document.querySelector("#status");
 const selectedEl = document.querySelector("#selected");
@@ -227,18 +225,22 @@ function render() {
   // boundary of the continent's territories). Gold until one player
   // claims the whole continent, then that player's color.
   for (const [continentId, continent] of Object.entries(CONTINENTS)) {
-    const border = state.mapId === "us" ? null : CONTINENT_BORDERS[continentId];
+    const border = state.mapId === "us"
+      ? US_REGION_BORDERS[continentId] : CONTINENT_BORDERS[continentId];
     if (!border) continue;
     const owners = new Set(
       territoriesInContinent(continentId).map((id) => state.territories[id].owner)
     );
     const claimed = owners.size === 1 && [...owners][0] >= 0;
-    const claimColor = claimed ? state.players[[...owners][0]].color : "#f9e79f";
+    const claimColor = state.mapId === "us"
+      ? US_REGION_COLORS[continentId]
+      : claimed ? state.players[[...owners][0]].color : "#f9e79f";
     svg.append(make("path", {
       d: border.path,
       class: `continent-border${claimed ? " claimed" : ""}`,
       stroke: claimColor,
     }));
+    if (state.mapId === "us") continue;
     const label = make("text", {
       x: border.labelX, y: border.labelY, class: "continent-label",
       fill: claimColor,
@@ -319,6 +321,7 @@ function render() {
   document.querySelector("#end-turn").hidden = state.phase !== "fortify";
   document.querySelector("#end-attack").disabled = aiTurn || state.phase !== "attack";
   document.querySelector("#end-turn").disabled = aiTurn || state.phase !== "fortify";
+  renderRegionLegend();
   renderAttackSession();
   renderPlayers();
   renderCards();
@@ -572,6 +575,18 @@ function onTerritoryClick(id) {
   }
   render();
   maybeRunAi();
+}
+
+function renderRegionLegend() {
+  const legend = document.querySelector("#region-legend");
+  if (!legend) return;
+  if (state.mapId !== "us") { legend.hidden = true; return; }
+  legend.hidden = false;
+  legend.innerHTML = "<h2>Region bonuses</h2>" + Object.entries(CONTINENTS)
+    .map(([id, region]) =>
+      `<p><span class="legend-swatch" style="background:${US_REGION_COLORS[id]}"></span>` +
+      `${region.name}: +${region.bonus}</p>`)
+    .join("");
 }
 
 function renderAttackSession() {

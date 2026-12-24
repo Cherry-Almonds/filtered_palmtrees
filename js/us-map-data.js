@@ -1,5 +1,13 @@
 // Continental United States map: 42 grouped territories, 9 regions.
-// Original grouped layout and adjacency; no copied map artwork.
+// Original grouped layout; adjacency derived from shared state borders
+// in Natural Earth public-domain geometry. No copied map artwork.
+import { US_ADJACENCY } from "./us-map-shapes.js";
+export const US_REGION_COLORS = {
+  "new-england": "#27ae60", "mid-atlantic": "#8e44ad",
+  "pacific-coast": "#e91e63", midwest: "#f1c40f", southeast: "#9b59b6",
+  appalachian: "#2c3e50", rockies: "#16a085", southwest: "#e67e22",
+  heartland: "#00acc1",
+};
 export const US_CONTINENTS = {
   "new-england": { name: "New England", bonus: 1 },
   "mid-atlantic": { name: "Mid-Atlantic", bonus: 2 },
@@ -57,3 +65,7 @@ export const US_TERRITORIES = {
   missouri: { name: "Missouri", continent: "heartland", x: 675, y: 345, neighbors: ["iowa", "illinois", "kentucky", "tennessee", "arkansas", "oklahoma", "kansas", "nebraska"] },
   arkansas: { name: "Arkansas", continent: "heartland", x: 685, y: 425, neighbors: ["missouri", "tennessee", "mississippi", "louisiana", "texas", "oklahoma"] },
 };
+
+for (const [id, neighbors] of Object.entries(US_ADJACENCY)) {
+  US_TERRITORIES[id].neighbors = neighbors;
+}
