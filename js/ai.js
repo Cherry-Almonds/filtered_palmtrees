@@ -45,7 +45,26 @@ const DIFFICULTY = {
 };
 
 export function aiConfig(state) {
-  return DIFFICULTY[state.aiDifficulty] ?? DIFFICULTY.normal;
+  const base = { ...(DIFFICULTY[state.aiDifficulty] ?? DIFFICULTY.normal) };
+  switch (state.aiPersonality) {
+    case "aggressive":
+      base.attackMargin -= 1;
+      break;
+    case "defensive":
+      base.attackMargin += 1;
+      base.defendContinent += 8;
+      break;
+    case "continent":
+      base.continentWeight *= 1.7;
+      base.breakWeight *= 1.4;
+      break;
+    case "card-hoarder":
+      base.holdCardsUntil = Math.max(base.holdCardsUntil, 10);
+      break;
+    default:
+      break;
+  }
+  return base;
 }
 
 function enemyNeighbors(state, territoryId, playerId) {

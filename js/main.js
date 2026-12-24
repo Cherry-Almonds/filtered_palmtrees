@@ -428,6 +428,17 @@ function onTerritoryClick(id) {
   render();
 }
 
+function maybeShowPrivacy() {
+  const humans = state.players.filter((player) => !player.isAI && player.alive);
+  const current = state.players[state.currentPlayer];
+  if (document.querySelector("#privacy-toggle")?.value === "on"
+      && humans.length > 1 && !current.isAI && state.phase !== "gameOver") {
+    document.querySelector("#privacy-title").textContent =
+      `Pass the device to ${current.name}`;
+    document.querySelector("#privacy-overlay").hidden = false;
+  }
+}
+
 function newGame() {
   if (aiRunning) return;
   const count = Number(document.querySelector("#player-count").value);
@@ -439,17 +450,25 @@ function newGame() {
   const seed = seedInput === ""
     ? Math.floor(Math.random() * 1_000_000_000) + 1
     : Number(seedInput);
-  const names = ["Red", "Blue", "Green", "Yellow", "Purple", "Orange"]
-    .slice(0, count)
-    .map((name, index) => (index >= count - aiCount ? `${name} (AI)` : name));
+  const defaultNames = ["Red", "Blue", "Green", "Yellow", "Purple", "Orange"];
+  const names = defaultNames.slice(0, count).map((fallback, index) => {
+    const custom = document.querySelector(`#player-name-${index}`)?.value.trim();
+    const name = custom || fallback;
+    return index >= count - aiCount && !name.includes("(AI)") ? `${name} (AI)` : name;
+  });
+  const playerColors = defaultNames.slice(0, count).map((_, index) =>
+    document.querySelector(`#player-color-${index}`)?.value || undefined);
   winDismissed = false;
   const aiDifficulty = document.querySelector("#ai-difficulty").value;
-  state = createGame({ playerNames: names, seed, aiCount, aiDifficulty });
+  const aiPersonality = document.querySelector("#ai-personality").value;
+  state = createGame({ playerNames: names, seed, aiCount, aiDifficulty,
+                       playerColors, aiPersonality });
   rng = createRng(seed + 1000);
   selected = null;
   startTurn(state);
   selectedEl.textContent = "Click a territory.";
   render();
+  maybeShowPrivacy();
   maybeRunAi();
 }
 
@@ -464,7 +483,9 @@ async function maybeRunAi() {
         if (action.type === "attack") showBattle(action.fromId, action.toId, action);
         log(action.message);
         render();
-        await delay(action.type === "attack" ? 550 : action.type === "reinforce" ? 90 : 300);
+        const speed = document.querySelector("#ai-speed")?.value ?? "normal";
+        const factor = { slow: 1.8, normal: 1, fast: 0.35, instant: 0 }[speed] ?? 1;
+        await delay((action.type === "attack" ? 550 : action.type === "reinforce" ? 90 : 300) * factor);
       }
     } catch (error) {
       selectedEl.textContent = `AI error: ${error.message}`;
@@ -543,6 +564,9 @@ document.querySelector("#confirm-ok").addEventListener("click", () => {
   render();
 });
 
+document.querySelector("#privacy-ready").addEventListener("click", () => {
+  document.querySelector("#privacy-overlay").hidden = true;
+});
 document.querySelector("#new-game").addEventListener("click", newGame);
 document.querySelector("#play-again").addEventListener("click", newGame);
 document.querySelector("#dismiss-win").addEventListener("click", () => {
@@ -592,6 +616,7 @@ document.querySelector("#end-turn").addEventListener("click", () => {
     selectedEl.textContent = error.message;
   }
   render();
+  maybeShowPrivacy();
   maybeRunAi();
 });
 

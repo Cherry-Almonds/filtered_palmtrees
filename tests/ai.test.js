@@ -150,3 +150,17 @@ test("hard holds a card set for a larger trade value, normal trades", () => {
   const normalActions = runAiTurn(scenario("normal"), createRng(1007));
   assert.ok(normalActions.some((action) => action.type === "trade"));
 });
+
+test("custom names, colors, and AI personality are stored", () => {
+  const state = createGame({
+    playerNames: ["Alex", "Bot (AI)"], seed: 4, aiCount: 1,
+    playerColors: ["#123456", "#abcdef"], aiPersonality: "aggressive",
+  });
+  assert.equal(state.players[0].name, "Alex");
+  assert.equal(state.players[0].color, "#123456");
+  assert.equal(state.aiPersonality, "aggressive");
+  assert.throws(
+    () => createGame({ playerNames: ["A", "B"], seed: 1, aiPersonality: "sneaky" }),
+    /AI personality/
+  );
+});

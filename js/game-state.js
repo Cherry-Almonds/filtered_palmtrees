@@ -10,7 +10,12 @@ export const SAVE_VERSION = 1;
 // distribute each player's remaining armies randomly (seeded).
 export const AI_DIFFICULTIES = ["easy", "normal", "hard"];
 
-export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, aiCount = 0, aiDifficulty = "normal" } = {}) {
+export const AI_PERSONALITIES = ["balanced", "aggressive", "defensive", "continent", "card-hoarder"];
+
+export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, aiCount = 0, aiDifficulty = "normal", playerColors = null, aiPersonality = "balanced" } = {}) {
+  if (!AI_PERSONALITIES.includes(aiPersonality)) {
+    throw new Error(`AI personality must be one of: ${AI_PERSONALITIES.join(", ")}.`);
+  }
   if (!AI_DIFFICULTIES.includes(aiDifficulty)) {
     throw new Error(`AI difficulty must be one of: ${AI_DIFFICULTIES.join(", ")}.`);
   }
@@ -24,7 +29,7 @@ export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, a
   const players = playerNames.map((name, id) => ({
     id,
     name,
-    color: PLAYER_COLORS[id],
+    color: playerColors?.[id] ?? PLAYER_COLORS[id],
     cards: [],
     alive: true,
     // The last aiCount players are AI-controlled.
@@ -51,6 +56,7 @@ export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, a
     version: SAVE_VERSION,
     seed,
     aiDifficulty,
+    aiPersonality,
     phase: "reinforce",
     currentPlayer: 0,
     players,
