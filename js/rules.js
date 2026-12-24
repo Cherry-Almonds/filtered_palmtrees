@@ -342,14 +342,72 @@ export function endTurn(state, rng = null) {
 }
 
 // Invariants: run after any action in tests / debug mode.
+function advanceSetupPlayer(state) {
+  state.currentPlayer = (state.currentPlayer + 1) % state.players.length;
+}
+
+export function manualClaim(state, territoryId) {
+  if (state.phase !== "setup-claim") throw new Error("Territories are claimed during manual setup.");
+  const territory = state.territories[territoryId];
+  if (!territory) throw new Error(`Unknown territory: ${territoryId}`);
+  if (territory.owner !== -1) throw new Error("That territory is already claimed.");
+  territory.owner = state.currentPlayer;
+  territory.armies = 1;
+  const unclaimed = TERRITORY_IDS.filter((id) => state.territories[id].owner === -1);
+  if (unclaimed.length === 0) {
+    state.phase = "setup-place";
+    state.setup.stage = "place";
+    state.setup.remainingArmies = state.players.map((player) => {
+      const starting = { 2: 40, 3: 35, 4: 30, 5: 25, 6: 20 }[state.players.length];
+      return starting - ownedTerritories(state, player.id).length;
+    });
+    state.currentPlayer = 0;
+  } else {
+    advanceSetupPlayer(state);
+  }
+  return state;
+}
+
+export function manualPlace(state, territoryId) {
+  if (state.phase !== "setup-place") throw new Error("Armies are placed during manual setup.");
+  const territory = state.territories[territoryId];
+  if (!territory) throw new Error(`Unknown territory: ${territoryId}`);
+  if (territory.owner !== state.currentPlayer) {
+    throw new Error("Place setup armies on your own territory.");
+  }
+  if (state.setup.remainingArmies[state.currentPlayer] <= 0) {
+    throw new Error("No setup armies left for this player.");
+  }
+  territory.armies += 1;
+  state.setup.remainingArmies[state.currentPlayer] -= 1;
+  if (state.setup.remainingArmies.every((count) => count === 0)) {
+    state.setup = null;
+    state.currentPlayer = 0;
+    if (state.gameMode === "capital") {
+      startCapitalDraft(state);
+    } else {
+      startTurn(state);
+    }
+  } else {
+    do {
+      advanceSetupPlayer(state);
+    } while (state.setup.remainingArmies[state.currentPlayer] === 0);
+  }
+  return state;
+}
+
 export function validateState(state) {
   const errors = [];
   for (const id of TERRITORY_IDS) {
     const territory = state.territories[id];
     if (!territory) errors.push(`Missing territory ${id}`);
     else {
-      if (!state.players[territory.owner]) errors.push(`${id} has invalid owner`);
-      if (!Number.isInteger(territory.armies) || territory.armies < 1) {
+      const inSetup = state.phase?.startsWith("setup-");
+      if (!state.players[territory.owner] && !(inSetup && territory.owner === -1)) {
+        errors.push(`${id} has invalid owner`);
+      }
+      if (!Number.isInteger(territory.armies)
+          || territory.armies < (inSetup && territory.owner === -1 ? 0 : 1)) {
         errors.push(`${id} must have at least 1 army`);
       }
     }

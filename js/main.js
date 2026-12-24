@@ -1,9 +1,9 @@
 import { CONTINENTS, TERRITORIES, TERRITORY_IDS, territoriesInContinent } from "./map-data.js";
 import { createGame } from "./game-state.js";
-import { attack, cardTradeValue, confirmCaptureMove, endAttackPhase, endTurn, fortify, placeReinforcement, reinforcementBreakdown, startTurn, tradeCards, validateState } from "./rules.js";
+import { attack, cardTradeValue, confirmCaptureMove, endAttackPhase, endTurn, fortify, manualClaim, manualPlace, placeReinforcement, reinforcementBreakdown, startTurn, tradeCards, validateState } from "./rules.js";
 import { cardLabel } from "./cards.js";
 import { clearSave, loadFromStorage, parseSave, saveToStorage, serializeSave } from "./save.js";
-import { aiTurnSteps } from "./ai.js";
+import { aiSetupStep, aiTurnSteps } from "./ai.js";
 import { CONTINENT_BORDERS, SHORT_LABELS, TERRITORY_ANCHORS, TERRITORY_PATHS } from "./map-shapes.js";
 import { createRng } from "./rng.js";
 
@@ -90,7 +90,11 @@ function render() {
       breakdown.continents.map((c) => ` + ${c.bonus} ${c.name}`).join("") +
       (breakdown.capitalBonus ? " + 1 capital" : "") + ")"
     : "";
-  statusEl.textContent = state.phase === "gameOver"
+  statusEl.textContent = state.phase === "setup-claim"
+    ? `${player.name}: claim a territory`
+    : state.phase === "setup-place"
+      ? `${player.name}: place setup armies (${state.setup.remainingArmies[state.currentPlayer]} left)`
+      : state.phase === "gameOver"
     ? `${state.players[state.winner].name} wins`
     : `${player.name}: ${state.phase}` +
       (state.reinforcements > 0 ? `, place ${state.reinforcements}${breakdownText}` : "");
@@ -153,7 +157,7 @@ function render() {
   // Territory shapes, filled by owner.
   for (const id of TERRITORY_IDS) {
     const territory = TERRITORIES[id];
-    const owner = state.players[state.territories[id].owner];
+    const owner = state.players[state.territories[id].owner] ?? { color: "#808b96", name: "Unclaimed" };
     const polygon = make("path", {
       d: TERRITORY_PATHS[id],
       "fill-rule": "evenodd",
@@ -372,7 +376,14 @@ function onTerritoryClick(id) {
     return;
   }
   try {
-    if (state.phase === "reinforce") {
+    if (state.phase === "setup-claim") {
+      manualClaim(state, id);
+      selected = id;
+      log(`${state.players[state.currentPlayer].name} to claim next.`);
+    } else if (state.phase === "setup-place") {
+      manualPlace(state, id);
+      selected = id;
+    } else if (state.phase === "reinforce") {
       placeReinforcement(state, id, 1);
       selected = id;
       log(`${state.players[state.currentPlayer].name} reinforced ${TERRITORIES[id].name}.`);
@@ -426,6 +437,7 @@ function onTerritoryClick(id) {
     selectedEl.textContent = `${error.message} ${selectedEl.textContent}`;
   }
   render();
+  maybeRunAi();
 }
 
 function maybeShowPrivacy() {
@@ -461,11 +473,12 @@ function newGame() {
   winDismissed = false;
   const aiDifficulty = document.querySelector("#ai-difficulty").value;
   const aiPersonality = document.querySelector("#ai-personality").value;
+  const setupMode = document.querySelector("#setup-mode").value;
   state = createGame({ playerNames: names, seed, aiCount, aiDifficulty,
-                       playerColors, aiPersonality });
+                       playerColors, aiPersonality, setupMode });
   rng = createRng(seed + 1000);
   selected = null;
-  startTurn(state);
+  if (setupMode !== "manual") startTurn(state);
   selectedEl.textContent = "Click a territory.";
   render();
   maybeShowPrivacy();
@@ -479,6 +492,13 @@ async function maybeRunAi() {
   while (state.phase !== "gameOver" && state.players[state.currentPlayer].isAI) {
     aiRunning = true;
     try {
+      if (state.phase.startsWith("setup-")) {
+        const message = aiSetupStep(state, rng);
+        if (message) log(message);
+        render();
+        await delay(180);
+        continue;
+      }
       for (const action of aiTurnSteps(state, rng)) {
         if (action.type === "attack") showBattle(action.fromId, action.toId, action);
         log(action.message);

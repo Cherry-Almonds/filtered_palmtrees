@@ -8,6 +8,8 @@ import {
   findCardSets,
   fortify,
   hasFortifyPath,
+  manualClaim,
+  manualPlace,
   ownedTerritories,
   placeReinforcement,
   tradeCards,
@@ -284,4 +286,36 @@ export function runAiTurn(state, rng, options) {
     actions.push(action);
   }
   return actions;
+}
+
+
+// One manual-setup action for an AI player: claim toward a continent,
+// then place on threatened borders.
+export function aiSetupStep(state, rng = null) {
+  const playerId = state.currentPlayer;
+  const name = state.players[playerId].name;
+  if (state.phase === "setup-claim") {
+    const unclaimed = Object.keys(TERRITORIES)
+      .filter((id) => state.territories[id].owner === -1);
+    let best = unclaimed[0];
+    let bestScore = -Infinity;
+    for (const id of unclaimed) {
+      const progress = continentProgress(state, playerId, TERRITORIES[id].continent);
+      const score = progress.owned * 3 + progress.bonus
+        - TERRITORIES[id].neighbors.length * 0.2
+        + (rng && rng() < aiConfig(state).mistakeRate ? rng() * 8 : 0);
+      if (score > bestScore) {
+        bestScore = score;
+        best = id;
+      }
+    }
+    manualClaim(state, best);
+    return `${name} claimed ${TERRITORIES[best].name}.`;
+  }
+  if (state.phase === "setup-place") {
+    const territoryId = chooseReinforcement(state, playerId, rng);
+    manualPlace(state, territoryId);
+    return `${name} placed a setup army on ${TERRITORIES[territoryId].name}.`;
+  }
+  return null;
 }

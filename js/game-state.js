@@ -12,7 +12,7 @@ export const AI_DIFFICULTIES = ["easy", "normal", "hard"];
 
 export const AI_PERSONALITIES = ["balanced", "aggressive", "defensive", "continent", "card-hoarder"];
 
-export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, aiCount = 0, aiDifficulty = "normal", playerColors = null, aiPersonality = "balanced" } = {}) {
+export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, aiCount = 0, aiDifficulty = "normal", playerColors = null, aiPersonality = "balanced", setupMode = "auto", gameMode = "standard" } = {}) {
   if (!AI_PERSONALITIES.includes(aiPersonality)) {
     throw new Error(`AI personality must be one of: ${AI_PERSONALITIES.join(", ")}.`);
   }
@@ -36,19 +36,24 @@ export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, a
     isAI: id >= playerNames.length - aiCount,
   }));
 
-  const dealt = shuffle(TERRITORY_IDS, rng);
   const territories = {};
-  dealt.forEach((territoryId, index) => {
-    territories[territoryId] = { owner: index % players.length, armies: 1 };
-  });
-
-  for (const player of players) {
-    const owned = TERRITORY_IDS.filter((id) => territories[id].owner === player.id);
-    let remaining = STARTING_ARMIES[players.length] - owned.length;
-    while (remaining > 0) {
-      const pick = owned[Math.floor(rng() * owned.length)];
-      territories[pick].armies += 1;
-      remaining -= 1;
+  if (setupMode === "manual") {
+    for (const territoryId of TERRITORY_IDS) {
+      territories[territoryId] = { owner: -1, armies: 0 };
+    }
+  } else {
+    const dealt = shuffle(TERRITORY_IDS, rng);
+    dealt.forEach((territoryId, index) => {
+      territories[territoryId] = { owner: index % players.length, armies: 1 };
+    });
+    for (const player of players) {
+      const owned = TERRITORY_IDS.filter((id) => territories[id].owner === player.id);
+      let remaining = STARTING_ARMIES[players.length] - owned.length;
+      while (remaining > 0) {
+        const pick = owned[Math.floor(rng() * owned.length)];
+        territories[pick].armies += 1;
+        remaining -= 1;
+      }
     }
   }
 
@@ -57,7 +62,14 @@ export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, a
     seed,
     aiDifficulty,
     aiPersonality,
-    phase: "reinforce",
+    setupMode,
+    gameMode,
+    capitals: {},
+    capitalDraft: null,
+    setup: setupMode === "manual"
+      ? { stage: "claim", remainingArmies: players.map(() => 0) }
+      : null,
+    phase: setupMode === "manual" ? "setup-claim" : "reinforce",
     currentPlayer: 0,
     players,
     territories,
