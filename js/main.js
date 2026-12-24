@@ -1,6 +1,6 @@
 import { CONTINENTS, TERRITORIES, TERRITORY_IDS, territoriesInContinent } from "./map-data.js";
 import { createGame } from "./game-state.js";
-import { attack, cardTradeValue, confirmCaptureMove, endAttackPhase, endTurn, fortify, capitalExposure, chooseCapital, manualClaim, manualPlace, placeReinforcement, reinforcementBreakdown, startCapitalDraft, startTurn, tradeCards, validateState } from "./rules.js";
+import { attack, cardTradeValue, confirmCaptureMove, endAttackPhase, endTurn, fortify, hasFortifyPath, capitalExposure, chooseCapital, manualClaim, manualPlace, placeReinforcement, reinforcementBreakdown, startCapitalDraft, startTurn, tradeCards, validateState } from "./rules.js";
 import { cardLabel } from "./cards.js";
 import { clearSave, loadFromStorage, parseSave, saveToStorage, serializeSave } from "./save.js";
 import { aiCapitalStep, aiSetupStep, aiTurnSteps } from "./ai.js";
@@ -163,10 +163,21 @@ function render() {
 
   const legalTargets = new Set();
   if (selected && state.territories[selected]?.owner === state.currentPlayer) {
-    for (const neighbor of TERRITORIES[selected].neighbors) {
-      const owner = state.territories[neighbor].owner;
-      if (state.phase === "attack" && owner !== state.currentPlayer) legalTargets.add(neighbor);
-      if (state.phase === "fortify" && owner === state.currentPlayer) legalTargets.add(neighbor);
+    if (state.phase === "attack") {
+      for (const neighbor of TERRITORIES[selected].neighbors) {
+        if (state.territories[neighbor].owner !== state.currentPlayer) {
+          legalTargets.add(neighbor);
+        }
+      }
+    }
+    if (state.phase === "fortify") {
+      for (const id of TERRITORY_IDS) {
+        if (id !== selected
+            && state.territories[id].owner === state.currentPlayer
+            && hasFortifyPath(state, selected, id)) {
+          legalTargets.add(id);
+        }
+      }
     }
   }
 
@@ -889,7 +900,10 @@ document.querySelector("#import-save").addEventListener("change", async (event) 
     state = saved.state;
     rng = createRng((state.seed ?? 1) + 1000, saved.rngState);
     selected = null;
-    selectedEl.textContent = "Imported saved game. Click a territory.";
+    aiPaused = state.players.every((player) => player.isAI);
+    selectedEl.textContent = aiPaused
+      ? "Imported all-AI game, paused. Resume AI or start a new game in Settings."
+      : "Imported saved game. Click a territory.";
     log(`Imported saved game (turn ${state.turn}, ${state.phase} phase).`);
   } catch (error) {
     selectedEl.textContent = `Import failed: ${error.message}`;
