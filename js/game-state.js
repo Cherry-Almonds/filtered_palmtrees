@@ -12,7 +12,7 @@ export const AI_DIFFICULTIES = ["easy", "normal", "hard"];
 
 export const AI_PERSONALITIES = ["balanced", "aggressive", "defensive", "continent", "card-hoarder"];
 
-export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, aiCount = 0, aiDifficulty = "normal", playerColors = null, aiPersonality = "balanced", setupMode = "auto", gameMode = "standard", teamMode = "none", mapId = "world", blizzards = false } = {}) {
+export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, aiCount = 0, aiDifficulty = "normal", playerColors = null, cardValues = "escalating", aiPersonality = "balanced", setupMode = "auto", gameMode = "standard", teamMode = "none", mapId = "world", blizzards = false } = {}) {
   if (!AI_PERSONALITIES.includes(aiPersonality)) {
     throw new Error(`AI personality must be one of: ${AI_PERSONALITIES.join(", ")}.`);
   }
@@ -86,7 +86,7 @@ export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, a
     version: SAVE_VERSION,
     seed,
     aiDifficulty,
-    aiPersonality,
+    aiPersonality, cardValues,
     setupMode,
     gameMode,
     teamMode,

@@ -240,7 +240,8 @@ export function fortify(state, fromId, toId, count) {
   return state;
 }
 
-export function cardTradeValue(tradeCount) {
+export function cardTradeValue(tradeCount, mode = "escalating") {
+  if (mode === "fixed") return 8;
   const values = [4, 6, 8, 10, 12, 15];
   if (tradeCount < values.length) return values[tradeCount];
   return 15 + (tradeCount - values.length + 1) * 5;
@@ -291,7 +292,7 @@ export function tradeCards(state, cardIds) {
   }
   player.cards = player.cards.filter((card) => !cardIds.includes(card.id));
   state.discard.push(...cards);
-  const armies = cardTradeValue(state.cardTradeCount);
+  const armies = cardTradeValue(state.cardTradeCount, state.cardValues);
   state.cardTradeCount += 1;
   ensureStats(state);
   state.stats[state.currentPlayer].setsTraded += 1;
@@ -304,7 +305,7 @@ export function tradeCards(state, cardIds) {
       break;
     }
   }
-  return { armies, bonusTerritory, nextTradeValue: cardTradeValue(state.cardTradeCount) };
+  return { armies, bonusTerritory, nextTradeValue: cardTradeValue(state.cardTradeCount, state.cardValues) };
 }
 
 export function drawCard(state, playerId, rng) {

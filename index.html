@@ -17,7 +17,7 @@
 </head>
 <body>
   <header>
-    <h1>Risk Game <span id="build-version">v0.27.4</span></h1>
+    <h1>Risk Game <span id="build-version">v0.27.5</span></h1>
     <p id="status">Loading…</p>
     <ol id="phase-indicator" aria-label="Turn phases">
       <li data-phase="reinforce">Reinforce</li>
@@ -198,15 +198,6 @@
           <label>Player 6 color <input id="player-color-5" type="color" value="#ca6f1e"></label>
         </details>
         <label>
-          Battle portraits
-          <select id="portrait-style">
-            <option value="samurai">Samurai</option>
-            <option value="french">French 1800s</option>
-            <option value="german">German WWI</option>
-            <option value="american" selected>American</option>
-          </select>
-        </label>
-        <label>
           Game mode
           <select id="game-mode">
             <option value="standard" selected>Standard</option>
@@ -252,13 +243,10 @@
           </select>
         </label>
         <label>
-          AI personality
-          <select id="ai-personality">
-            <option value="balanced" selected>Balanced</option>
-            <option value="aggressive">Aggressive</option>
-            <option value="defensive">Defensive</option>
-            <option value="continent">Continent-focused</option>
-            <option value="card-hoarder">Card hoarder</option>
+          Card trade values
+          <select id="card-values">
+            <option value="escalating" selected>Escalating (classic)</option>
+            <option value="fixed">Fixed (balanced, less inflation)</option>
           </select>
         </label>
         <label>

@@ -81,9 +81,8 @@ function showBattle(fromId, toId, result) {
   const overlay = document.querySelector("#battle-overlay");
   const portraits = { samurai: "⚔️ Samurai", french: "🎖️ French 1800s",
     german: "🪖 German WWI", american: "⭐ American" };
-  const portraitStyle = document.querySelector("#portrait-style")?.value ?? "american";
   document.querySelector("#battle-title").textContent =
-    `${portraits[portraitStyle] ?? portraits.american} · ` +
+    `` +
     `${TERRITORIES[fromId].name} → ${TERRITORIES[toId].name}`;
   document.querySelector("#battle-attacker-dice").textContent =
     result.attackerRolls.map((roll) => DICE_FACES[roll]).join(" ");
@@ -449,9 +448,9 @@ function portraitSvg(owner) {
     .sort((a, b) => a.key - b.key).map((entry) => entry.theme);
   const theme = order[owner.id % order.length];
   return `<svg viewBox="0 0 64 64" role="img" aria-label="${theme.name} portrait">` +
-    `<circle cx="32" cy="32" r="30" fill="${owner.color}"/>` +
-    `<ellipse cx="32" cy="52" rx="18" ry="12" fill="${owner.color}" stroke="#fff" stroke-width="2"/>` +
-    `<circle cx="32" cy="30" r="15" fill="#f5cba7" stroke="#7e5109"/>` +
+    `<circle cx="32" cy="32" r="30" fill="#ffffff"/>` +
+    `<path d="M20 58 Q20 42 32 42 Q44 42 44 58" fill="#ffffff" stroke="#111" stroke-width="3"/>` + `<rect x="24" y="48" width="16" height="5" fill="${owner.color}"/>` +
+    `<circle cx="32" cy="28" r="17" fill="#ffffff" stroke="#111" stroke-width="3"/>` +
     `<circle cx="26" cy="29" r="2" fill="#222"/><circle cx="38" cy="29" r="2" fill="#222"/>` +
     `<path d="M25 38 Q32 34 39 38" stroke="#922b21" stroke-width="3" fill="none"/>` +
     theme.hat + theme.weapon + `</svg>`;
@@ -713,7 +712,7 @@ function syncSettings() {
   if (Number(aiCount.value) > players) aiCount.value = String(players);
   const ai = Number(aiCount.value);
   const humans = players - ai;
-  for (const id of ["#ai-difficulty", "#ai-personality", "#ai-speed"]) {
+  for (const id of ["#ai-difficulty", "#ai-speed"]) {
     const el = document.querySelector(id);
     if (el) el.disabled = ai === 0;
   }
@@ -753,14 +752,15 @@ function newGame() {
     document.querySelector(`#player-color-${index}`)?.value || undefined);
   winDismissed = false;
   const aiDifficulty = document.querySelector("#ai-difficulty").value;
-  const aiPersonality = document.querySelector("#ai-personality").value;
+  const aiPersonality = aiDifficulty === "hard" ? "aggressive" : aiDifficulty === "easy" ? "defensive" : "balanced";
+  const cardValues = document.querySelector("#card-values").value;
   const setupMode = document.querySelector("#setup-mode").value;
   const gameMode = document.querySelector("#game-mode").value;
   const teamMode = document.querySelector("#team-mode").value;
   const mapId = document.querySelector("#map-id").value;
   const blizzards = document.querySelector("#blizzards").value === "on";
   state = createGame({ playerNames: names, seed, aiCount, aiDifficulty,
-                       playerColors, aiPersonality, setupMode, gameMode, teamMode, mapId, blizzards });
+                       playerColors, aiPersonality, setupMode, gameMode, teamMode, mapId, blizzards, cardValues });
   rng = createRng(seed + 1000);
   selected = null;
   if (setupMode !== "manual") {
