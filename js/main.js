@@ -198,6 +198,13 @@ function render() {
     }
   }
 
+  if (state.mapId === "europe") {
+    svg.append(make("path", {
+      d: "M0,520 L1200,520 L1200,620 L0,620 Z M1020,0 L1200,0 L1200,620 L1020,620 Z",
+      fill: "#808b96", opacity: "0.55", class: "unplayable-land",
+    }));
+  }
+
   // Territory shapes, filled by owner.
   for (const id of TERRITORY_IDS) {
     const territory = TERRITORIES[id];

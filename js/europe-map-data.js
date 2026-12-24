@@ -50,3 +50,15 @@ export const EUROPE_1939_ALIGNMENT = {
   "russia-north": "ussr", "russia-central": "ussr", "russia-south": "ussr",
   caucasus: "ussr", belarus: "ussr", ukraine: "ussr",
 };
+
+// Requested sea routes.
+for (const [a, b] of [
+  ["greece", "egypt"], ["yugoslavia", "libya"],
+  ["morocco", "spain"], ["algeria", "france"], ["tunisia", "italy"],
+  ["iceland", "britain"], ["iceland", "ireland"],
+  ["france", "britain"], ["netherlands", "britain"],
+  ["turkey", "egypt"], ["levant", "egypt"],
+]) {
+  if (!EUROPE_TERRITORIES[a].neighbors.includes(b)) EUROPE_TERRITORIES[a].neighbors.push(b);
+  if (!EUROPE_TERRITORIES[b].neighbors.includes(a)) EUROPE_TERRITORIES[b].neighbors.push(a);
+}
