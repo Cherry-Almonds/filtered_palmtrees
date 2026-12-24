@@ -205,8 +205,9 @@ function* tradeAndPlace(state, playerId, name, rng = null) {
   while (true) {
     const hand = state.players[playerId].cards;
     const [set] = findCardSets(hand);
-    const mustTrade = hand.length >= 5
-      || (state.phase !== "reinforce" && hand.length >= 6);
+    const mustTrade = state.phase === "reinforce"
+      ? hand.length >= 5
+      : hand.length >= 6;
     // Hard holds a set for a larger trade value unless forced.
     const holdForValue = !mustTrade
       && cardTradeValue(state.cardTradeCount) < aiConfig(state).holdCardsUntil;
