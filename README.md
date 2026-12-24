@@ -183,3 +183,16 @@ elimination card transfer
 - [ ] New game with blank seed randomizes deal and unit placement.
 - [ ] New game with an entered seed reproduces that setup.
 - [ ] Same seed produces the same initial deal.
+
+## Update workflow (avoid stale local copies)
+
+1. Apply patches on the branch that contains the previous version.
+2. Test on a fresh localhost port.
+3. Merge that branch into `main`, tag the release, and push
+   `main`, the branch, and tags. Do not leave tested work only on a
+   feature branch; serving `main` later will look like updates vanished.
+4. Before serving, run `powershell -File tools\check-version.ps1`
+   and confirm branch, latest commit, package version, header build
+   label, and service worker cache agree.
+5. Serve from the repo root on a new port after each update, and
+   confirm the header build label in the browser matches.
