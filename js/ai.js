@@ -232,7 +232,7 @@ function* tradeAndPlace(state, playerId, name, rng = null) {
 
 // Generator so the UI can animate each step with delays, while tests
 // can exhaust it synchronously. Handles resuming mid-turn phases.
-export function* aiTurnSteps(state, rng, { maxAttacks = 30 } = {}) {
+export function* aiTurnSteps(state, rng, { maxAttacks = 80 } = {}) {
   const playerId = state.currentPlayer;
   const name = state.players[playerId].name;
   if (state.phase === "gameOver") return;
