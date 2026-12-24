@@ -28,7 +28,7 @@ test("settings and log are collapsible, cards bar is at the bottom", () => {
   assert.match(html, /id="log-panel"[^>]*hidden/);
   assert.ok(html.indexOf('class="cards-bar"') > html.indexOf('class="map-wrap"'),
             "cards bar comes after the map");
-  assert.match(main, /for \(const owner of state\.players\)/,
+  assert.match(main, /orderedPlayers/,
                "cards render for every player");
 });
 
