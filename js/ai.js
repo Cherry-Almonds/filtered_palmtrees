@@ -394,12 +394,20 @@ export function aiSetupStep(state, rng = null) {
         const theirs = continentProgress(state, player.id, continentId);
         return theirs.total - theirs.owned === 1;
       });
+      const opponentDominating = Math.max(0, ...state.players
+        .filter((player) => player.id !== playerId)
+        .map((player) => {
+          const theirs = continentProgress(state, player.id, continentId);
+          return theirs.owned / theirs.total;
+        }));
+      const spoilClaim = opponentDominating >= 0.5
+        ? opponentDominating * progress.bonus * 8 * config.breakWeight : 0;
       const chokepoint = TERRITORIES[id].neighbors
         .some((neighbor) => TERRITORIES[neighbor].continent !== continentId) ? 1.2 : 0;
       const score = progress.owned * 4 * config.continentWeight
         + continentDesirability(continentId) * config.continentWeight
         - opponentsInContinent * 1.6
-        + (opponentNearContinent ? 10 * config.breakWeight : 0)
+        + (opponentNearContinent ? 25 * config.breakWeight : 0) + spoilClaim
         + chokepoint
         - TERRITORIES[id].neighbors.length * 0.15
         + (rng && rng() < config.mistakeRate ? rng() * 8 : 0);
