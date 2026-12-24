@@ -391,3 +391,16 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 @keyframes target-pulse {
   from { stroke-width: 3; } to { stroke-width: 6; }
 }
+
+.sea-route {
+  stroke: #fdfefe; stroke-width: 3; stroke-dasharray: 7 6;
+  opacity: 0.9; pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.8));
+}
+#attack-session {
+  position: absolute; left: 50%; bottom: 0.6rem; transform: translateX(-50%);
+  z-index: 7; background: rgba(23,32,42,0.96); border: 2px solid #f1948a;
+  border-radius: 12px; padding: 0.55rem 0.8rem; text-align: center;
+  max-width: min(520px, 92vw);
+}
+#attack-session p { margin: 0 0 0.4rem; font-weight: 700; }

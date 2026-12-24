@@ -17,7 +17,7 @@
 </head>
 <body>
   <header>
-    <h1>Risk Game <span id="build-version">v0.22.0</span></h1>
+    <h1>Risk Game <span id="build-version">v0.23.0</span></h1>
     <p id="status">Loading…</p>
     <ol id="phase-indicator" aria-label="Turn phases">
       <li data-phase="reinforce">Reinforce</li>
@@ -49,6 +49,17 @@
         <button id="zoom-reset" type="button">Fit</button>
       </div>
 
+      <div id="attack-session" hidden>
+        <p id="attack-session-text"></p>
+        <label>Dice
+          <select id="attack-session-dice">
+            <option value="1">1</option><option value="2">2</option>
+            <option value="3" selected>3 (max)</option>
+          </select>
+        </label>
+        <button id="attack-again" type="button">Attack</button>
+        <button id="attack-session-end" type="button">Done attacking</button>
+      </div>
       <div id="battle-overlay" hidden aria-live="polite">
         <p id="battle-title"></p>
         <div class="battle-dice">
@@ -149,6 +160,7 @@
             <option value="3" selected>3</option>
             <option value="4">4</option>
             <option value="5">5</option>
+            <option value="6">6 (all AI)</option>
             <option value="6">6</option>
           </select>
         </label>
@@ -161,6 +173,7 @@
             <option value="3">3</option>
             <option value="4">4</option>
             <option value="5">5</option>
+            <option value="6">6 (all AI)</option>
           </select>
         </label>
         <details>

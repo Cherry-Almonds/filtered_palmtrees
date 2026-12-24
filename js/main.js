@@ -20,6 +20,7 @@ let winDismissed = false;
 let pendingConfirm = null;
 let aiScheduled = false;
 let battleHighlight = null;
+let attackSession = null;
 
 function log(message) {
   state.log.push(message);
@@ -215,6 +216,22 @@ function render() {
     svg.append(label);
   }
 
+  const SEA_ROUTES = [
+    ["japan", "mongolia"], ["japan", "kamchatka"],
+    ["great-britain", "iceland"], ["great-britain", "scandinavia"],
+    ["great-britain", "northern-europe"], ["iceland", "greenland"],
+    ["iceland", "scandinavia"], ["indonesia", "siam"],
+    ["indonesia", "new-guinea"], ["madagascar", "east-africa"],
+    ["madagascar", "south-africa"],
+  ];
+  for (const [a, b] of SEA_ROUTES) {
+    svg.append(make("line", {
+      x1: TERRITORY_ANCHORS[a].x, y1: TERRITORY_ANCHORS[a].y,
+      x2: TERRITORY_ANCHORS[b].x, y2: TERRITORY_ANCHORS[b].y,
+      class: "sea-route",
+    }));
+  }
+
   if (battleHighlight) {
     const from = TERRITORY_ANCHORS[battleHighlight.fromId];
     const to = TERRITORY_ANCHORS[battleHighlight.toId];
@@ -268,6 +285,7 @@ function render() {
   document.querySelector("#end-turn").hidden = state.phase !== "fortify";
   document.querySelector("#end-attack").disabled = state.phase !== "attack";
   document.querySelector("#end-turn").disabled = state.phase !== "fortify";
+  renderAttackSession();
   renderPlayers();
   renderCards();
   renderLog();
@@ -484,17 +502,8 @@ function onTerritoryClick(id) {
       } else if (!selected || state.territories[id].owner === state.currentPlayer) {
         selected = id;
       } else {
-        const from = selected;
-        const defender = state.players[state.territories[id].owner];
-        openConfirm({
-          kind: "attack", from, to: id,
-          title: "Confirm attack",
-          text: "Highest dice are compared first, then the next pair. " +
-            "Ties go to the defender. If the defending units are depleted, " +
-            "you will choose how many units move in after the roll.",
-          attackerDice: true,
-          defenderDice: !defender.isAI,
-        });
+        attackSession = { from: selected, to: id };
+        renderAttackSession();
         return;
       }
     } else if (state.phase === "fortify") {
@@ -531,6 +540,25 @@ function onTerritoryClick(id) {
   maybeRunAi();
 }
 
+function renderAttackSession() {
+  const panel = document.querySelector("#attack-session");
+  if (!attackSession || state.phase !== "attack") {
+    panel.hidden = true;
+    return;
+  }
+  const { from, to } = attackSession;
+  if (state.territories[from].owner !== state.currentPlayer
+      || state.territories[to].owner === state.currentPlayer) {
+    panel.hidden = true;
+    return;
+  }
+  panel.hidden = false;
+  document.querySelector("#attack-session-text").textContent =
+    `${TERRITORIES[from].name} (${state.territories[from].armies}) attacks ` +
+    `${TERRITORIES[to].name} (${state.territories[to].armies}). ` +
+    `Keep attacking or choose another target.`;
+}
+
 function maybeShowPrivacy() {
   const humans = state.players.filter((player) => !player.isAI && player.alive);
   const current = state.players[state.currentPlayer];
@@ -547,7 +575,7 @@ function newGame() {
   const count = Number(document.querySelector("#player-count").value);
   const aiCount = Math.min(
     Number(document.querySelector("#ai-count").value),
-    count - 1
+    count
   );
   const seedInput = document.querySelector("#seed").value.trim();
   const seed = seedInput === ""
@@ -622,6 +650,44 @@ async function maybeRunAi() {
   }
 }
 
+document.querySelector("#attack-again").addEventListener("click", () => {
+  if (!attackSession) return;
+  const { from, to } = attackSession;
+  try {
+    const dice = Math.min(
+      Number(document.querySelector("#attack-session-dice").value),
+      state.territories[from].armies - 1);
+    if (dice < 1) throw new Error("Attacking territory needs at least 2 armies.");
+    const result = attack(state, from, to, dice, rng);
+    showBattle(from, to, result);
+    log(`${TERRITORIES[from].name} attacked ${TERRITORIES[to].name}: ` +
+        `${result.attackerRolls.join(",")} vs ${result.defenderRolls.join(",")}` +
+        (result.captured ? ", captured." : "."));
+    selected = result.captured ? to : from;
+    if (state.pendingCapture) {
+      const pending = state.pendingCapture;
+      attackSession = null;
+      openConfirm({
+        kind: "capture", from: pending.fromId, to: pending.toId,
+        title: `Captured ${TERRITORIES[pending.toId].name}`,
+        text: `How many armies advance from ${TERRITORIES[pending.fromId].name}? ` +
+          `Minimum ${pending.minMove}, maximum ${pending.maxMove}.`,
+        count: { min: pending.minMove, max: pending.maxMove, value: pending.minMove },
+      });
+    } else if (state.territories[from].armies < 2) {
+      attackSession = null;
+    }
+  } catch (error) {
+    selectedEl.textContent = error.message;
+    attackSession = null;
+  }
+  render();
+  maybeRunAi();
+});
+document.querySelector("#attack-session-end").addEventListener("click", () => {
+  attackSession = null;
+  render();
+});
 document.querySelector("#confirm-cancel").addEventListener("click", () => {
   if (pendingConfirm?.kind === "capture" && state.pendingCapture) {
     confirmCaptureMove(state, state.pendingCapture.minMove);
