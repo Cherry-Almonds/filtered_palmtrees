@@ -17,7 +17,7 @@
 </head>
 <body>
   <header>
-    <h1>Risk Game <span id="build-version">v0.28.2</span></h1>
+    <h1>Risk Game <span id="build-version">v0.28.3</span></h1>
     <p id="status">Loading…</p>
     <ol id="phase-indicator" aria-label="Turn phases">
       <li data-phase="reinforce">Reinforce</li>
@@ -198,6 +198,13 @@
           <label>Player 6 name <input id="player-name-5" type="text" value="Orange"></label>
           <label>Player 6 color <input id="player-color-5" type="color" value="#ca6f1e"></label>
         </details>
+        <label>
+          Turn order
+          <select id="turn-order">
+            <option value="fixed">Fixed (Player 1 first)</option>
+            <option value="random" selected>Randomized</option>
+          </select>
+        </label>
         <label>
           Your portrait theme
           <select id="your-portrait">

@@ -774,13 +774,14 @@ function newGame() {
   const aiDifficulty = document.querySelector("#ai-difficulty").value;
   const aiPersonality = aiDifficulty === "hard" ? "aggressive" : aiDifficulty === "easy" ? "defensive" : "balanced";
   const cardValues = document.querySelector("#card-values").value;
+  const randomOrder = document.querySelector("#turn-order").value === "random";
   const setupMode = document.querySelector("#setup-mode").value;
   const gameMode = document.querySelector("#game-mode").value;
   const teamMode = document.querySelector("#team-mode").value;
   const mapId = document.querySelector("#map-id").value;
   const blizzards = document.querySelector("#blizzards").value === "on";
   state = createGame({ playerNames: names, seed, aiCount, aiDifficulty,
-                       playerColors, aiPersonality, setupMode, gameMode, teamMode, mapId, blizzards, cardValues });
+                       playerColors, aiPersonality, setupMode, gameMode, teamMode, mapId, blizzards, cardValues, randomOrder });
   rng = createRng(seed + 1000);
   selected = null;
   if (setupMode !== "manual") {

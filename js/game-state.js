@@ -12,7 +12,7 @@ export const AI_DIFFICULTIES = ["easy", "normal", "hard"];
 
 export const AI_PERSONALITIES = ["balanced", "aggressive", "defensive", "continent", "card-hoarder"];
 
-export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, aiCount = 0, aiDifficulty = "normal", playerColors = null, cardValues = "escalating", aiPersonality = "balanced", setupMode = "auto", gameMode = "standard", teamMode = "none", mapId = "world", blizzards = false } = {}) {
+export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, aiCount = 0, aiDifficulty = "normal", playerColors = null, cardValues = "escalating", aiPersonality = "balanced", setupMode = "auto", gameMode = "standard", teamMode = "none", mapId = "world", blizzards = false, randomOrder = false } = {}) {
   if (!AI_PERSONALITIES.includes(aiPersonality)) {
     throw new Error(`AI personality must be one of: ${AI_PERSONALITIES.join(", ")}.`);
   }
@@ -70,9 +70,10 @@ export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, a
     for (const id of blizzardIds) territories[id] = { owner: -2, armies: 0 };
     for (const player of players) {
       const owned = TERRITORY_IDS.filter((id) => territories[id].owner === player.id);
-      const startingArmies = teamMode === "2v1" && player.id === 1
+      const lateBonus = player.id * 2;
+      const startingArmies = (teamMode === "2v1" && player.id === 1
         ? STARTING_ARMIES[players.length] * 2
-        : STARTING_ARMIES[players.length];
+        : STARTING_ARMIES[players.length]) + lateBonus;
       let remaining = startingArmies - owned.length;
       while (remaining > 0) {
         const pick = owned[Math.floor(rng() * owned.length)];
@@ -98,7 +99,8 @@ export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, a
       ? { stage: "claim", remainingArmies: players.map(() => 0) }
       : null,
     phase: setupMode === "manual" ? "setup-claim" : "reinforce",
-    currentPlayer: 0,
+    currentPlayer: randomOrder ? Math.floor(rng() * players.length) : 0,
+    randomOrder,
     players,
     territories,
     reinforcements: 0,
