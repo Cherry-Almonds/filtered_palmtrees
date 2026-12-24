@@ -1,7 +1,9 @@
+import { US_CONTINENTS, US_TERRITORIES } from "./us-map-data.js";
+
 // Classic 42-territory structure, original coordinates/layout.
 // Adjacency is data, not drawing code, so it can be tested directly.
 
-export const CONTINENTS = {
+export let CONTINENTS = {
   "north-america": { name: "North America", bonus: 5 },
   "south-america": { name: "South America", bonus: 2 },
   europe: { name: "Europe", bonus: 5 },
@@ -11,7 +13,7 @@ export const CONTINENTS = {
 };
 
 // x/y are positions in a 1000 x 620 SVG viewBox.
-export const TERRITORIES = {
+export let TERRITORIES = {
   alaska: { name: "Alaska", continent: "north-america", x: 70, y: 95, neighbors: ["northwest-territory", "alberta", "kamchatka"] },
   "northwest-territory": { name: "Northwest Territory", continent: "north-america", x: 165, y: 85, neighbors: ["alaska", "alberta", "ontario", "greenland"] },
   alberta: { name: "Alberta", continent: "north-america", x: 150, y: 155, neighbors: ["alaska", "northwest-territory", "ontario", "western-united-states"] },
@@ -61,7 +63,17 @@ export const TERRITORIES = {
   "eastern-australia": { name: "Eastern Australia", continent: "australia", x: 930, y: 530, neighbors: ["western-australia", "new-guinea"] },
 };
 
-export const TERRITORY_IDS = Object.keys(TERRITORIES);
+export let TERRITORY_IDS = Object.keys(TERRITORIES);
+export let ACTIVE_MAP_ID = "world";
+const WORLD_CONTINENTS = CONTINENTS;
+const WORLD_TERRITORIES = TERRITORIES;
+export function setMap(mapId = "world") {
+  ACTIVE_MAP_ID = mapId === "us" ? "us" : "world";
+  CONTINENTS = ACTIVE_MAP_ID === "us" ? US_CONTINENTS : WORLD_CONTINENTS;
+  TERRITORIES = ACTIVE_MAP_ID === "us" ? US_TERRITORIES : WORLD_TERRITORIES;
+  TERRITORY_IDS = Object.keys(TERRITORIES);
+  return ACTIVE_MAP_ID;
+}
 
 export function territoriesInContinent(continentId) {
   return TERRITORY_IDS.filter((id) => TERRITORIES[id].continent === continentId);

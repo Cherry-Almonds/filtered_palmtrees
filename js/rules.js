@@ -32,7 +32,7 @@ export function continentBonus(state, playerId) {
   let bonus = 0;
   for (const [continentId, continent] of Object.entries(CONTINENTS)) {
     const ids = territoriesInContinent(continentId);
-    if (ids.every((id) => teamOf(state, state.territories[id].owner) === teamOf(state, playerId))) {
+    if (ids.filter((id) => state.territories[id].owner !== -2).every((id) => teamOf(state, state.territories[id].owner) === teamOf(state, playerId))) {
       bonus += continent.bonus;
     }
   }
@@ -45,6 +45,7 @@ export function reinforcementBreakdown(state, playerId) {
   const continents = Object.entries(CONTINENTS)
     .filter(([continentId]) =>
       territoriesInContinent(continentId)
+        .filter((id) => state.territories[id].owner !== -2)
         .every((id) => teamOf(state, state.territories[id].owner) === teamOf(state, playerId)))
     .map(([, continent]) => ({ name: continent.name, bonus: continent.bonus }));
   const capitalBonus = state.gameMode === "capital"
@@ -324,8 +325,9 @@ export function checkWinner(state) {
       return state.winner;
     }
   }
-  const owners = new Set(TERRITORY_IDS.map(
-    (id) => teamOf(state, state.territories[id].owner)));
+  const owners = new Set(TERRITORY_IDS
+    .filter((id) => state.territories[id].owner !== -2)
+    .map((id) => teamOf(state, state.territories[id].owner)));
   if (owners.size === 1 && [...owners][0] !== -1) {
     state.winner = state.players.find(
       (p) => teamOf(state, p.id) === [...owners][0]).id;
@@ -478,7 +480,7 @@ export function validateState(state) {
     if (!territory) errors.push(`Missing territory ${id}`);
     else {
       const inSetup = state.phase?.startsWith("setup-");
-      if (!state.players[territory.owner] && !(inSetup && territory.owner === -1)) {
+      if (!state.players[territory.owner] && territory.owner !== -2 && !(inSetup && territory.owner === -1)) {
         errors.push(`${id} has invalid owner`);
       }
       if (!Number.isInteger(territory.armies)

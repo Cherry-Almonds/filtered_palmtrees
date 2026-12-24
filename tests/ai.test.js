@@ -181,3 +181,15 @@ test("team mode 2v2 and balanced 2v1 setup", () => {
   });
   assert.equal(ownedTerritories(solo, 1).length, 21);
 });
+
+test("US map has 42 territories, 9 regions, optional blizzards", () => {
+  const state = createGame({
+    playerNames: ["A", "B", "C"], seed: 9, aiCount: 2,
+    mapId: "us", blizzards: true,
+  });
+  assert.equal(Object.keys(state.territories).length, 42);
+  assert.equal(state.blizzards.length, 3);
+  assert.equal(Object.values(state.territories).filter((t) => t.owner === -2).length, 3);
+  validateState(state);
+  createGame({ playerNames: ["A", "B"], seed: 1 });
+});

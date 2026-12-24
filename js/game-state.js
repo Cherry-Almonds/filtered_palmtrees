@@ -1,4 +1,4 @@
-import { TERRITORY_IDS } from "./map-data.js";
+import { TERRITORY_IDS, setMap } from "./map-data.js";
 import { createRng, shuffle } from "./rng.js";
 import { createDeck } from "./cards.js";
 
@@ -12,7 +12,7 @@ export const AI_DIFFICULTIES = ["easy", "normal", "hard"];
 
 export const AI_PERSONALITIES = ["balanced", "aggressive", "defensive", "continent", "card-hoarder"];
 
-export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, aiCount = 0, aiDifficulty = "normal", playerColors = null, aiPersonality = "balanced", setupMode = "auto", gameMode = "standard", teamMode = "none" } = {}) {
+export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, aiCount = 0, aiDifficulty = "normal", playerColors = null, aiPersonality = "balanced", setupMode = "auto", gameMode = "standard", teamMode = "none", mapId = "world", blizzards = false } = {}) {
   if (!AI_PERSONALITIES.includes(aiPersonality)) {
     throw new Error(`AI personality must be one of: ${AI_PERSONALITIES.join(", ")}.`);
   }
@@ -36,6 +36,7 @@ export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, a
   }
   const teams = teamMode === "2v2" ? [0, 1, 0, 1]
     : teamMode === "2v1" ? [0, 1, 0] : playerNames.map((_, id) => id);
+  setMap(mapId);
   const rng = createRng(seed);
   const players = playerNames.map((name, id) => ({
     id,
@@ -49,18 +50,24 @@ export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, a
   }));
 
   const territories = {};
+  const blizzardIds = blizzards
+    ? shuffle(TERRITORY_IDS, rng).slice(0, 3)
+    : [];
   if (setupMode === "manual") {
     for (const territoryId of TERRITORY_IDS) {
-      territories[territoryId] = { owner: -1, armies: 0 };
+      territories[territoryId] = blizzardIds.includes(territoryId)
+        ? { owner: -2, armies: 0 }
+        : { owner: -1, armies: 0 };
     }
   } else {
-    const dealt = shuffle(TERRITORY_IDS, rng);
+    const dealt = shuffle(TERRITORY_IDS.filter((id) => !blizzardIds.includes(id)), rng);
     const dealOrder = teamMode === "2v1" ? [0, 1, 2, 1] : players.map((p) => p.id);
     dealt.forEach((territoryId, index) => {
       territories[territoryId] = {
         owner: dealOrder[index % dealOrder.length], armies: 1,
       };
     });
+    for (const id of blizzardIds) territories[id] = { owner: -2, armies: 0 };
     for (const player of players) {
       const owned = TERRITORY_IDS.filter((id) => territories[id].owner === player.id);
       const startingArmies = teamMode === "2v1" && player.id === 1
@@ -83,6 +90,8 @@ export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, a
     setupMode,
     gameMode,
     teamMode,
+    mapId,
+    blizzards: blizzardIds,
     capitals: {},
     capitalDraft: null,
     setup: setupMode === "manual"

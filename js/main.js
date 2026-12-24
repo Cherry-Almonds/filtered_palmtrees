@@ -1,4 +1,4 @@
-import { CONTINENTS, TERRITORIES, TERRITORY_IDS, territoriesInContinent } from "./map-data.js";
+import { CONTINENTS, TERRITORIES, TERRITORY_IDS, setMap, territoriesInContinent } from "./map-data.js";
 import { createGame } from "./game-state.js";
 import { attack, cardTradeValue, confirmCaptureMove, endAttackPhase, endTurn, fortify, hasFortifyPath, capitalExposure, chooseCapital, manualClaim, manualPlace, placeReinforcement, reinforcementBreakdown, startCapitalDraft, startTurn, tradeCards, validateState } from "./rules.js";
 import { cardLabel } from "./cards.js";
@@ -8,6 +8,16 @@ import { CONTINENT_BORDERS, SHORT_LABELS, TERRITORY_ANCHORS, TERRITORY_PATHS } f
 import { createRng } from "./rng.js";
 
 const svg = document.querySelector("#map");
+function anchorFor(id) {
+  return state?.mapId === "us"
+    ? { x: TERRITORIES[id].x, y: TERRITORIES[id].y }
+    : TERRITORY_ANCHORS[id];
+}
+function pathFor(id) {
+  if (state?.mapId !== "us") return TERRITORY_PATHS[id];
+  const { x, y } = TERRITORIES[id];
+  return `M${x - 44},${y - 34} L${x + 44},${y - 34} L${x + 44},${y + 34} L${x - 44},${y + 34} Z`;
+}
 const statusEl = document.querySelector("#status");
 const selectedEl = document.querySelector("#selected");
 const logEl = document.querySelector("#log");
@@ -154,8 +164,8 @@ function render() {
       drawnEdges.add(key);
       if (key === "alaska|kamchatka") continue; // wrap markers instead
       svg.append(make("line", {
-        x1: TERRITORY_ANCHORS[id].x, y1: TERRITORY_ANCHORS[id].y,
-        x2: TERRITORY_ANCHORS[neighbor].x, y2: TERRITORY_ANCHORS[neighbor].y,
+        x1: anchorFor(id).x, y1: anchorFor(id).y,
+        x2: anchorFor(neighbor).x, y2: anchorFor(neighbor).y,
         class: "edge",
       }));
     }
@@ -186,7 +196,7 @@ function render() {
     const territory = TERRITORIES[id];
     const owner = state.players[state.territories[id].owner] ?? { color: "#808b96", name: "Unclaimed" };
     const polygon = make("path", {
-      d: TERRITORY_PATHS[id],
+      d: pathFor(id),
       "fill-rule": "evenodd",
       fill: owner.color,
       class: "territory"
@@ -209,7 +219,8 @@ function render() {
   // boundary of the continent's territories). Gold until one player
   // claims the whole continent, then that player's color.
   for (const [continentId, continent] of Object.entries(CONTINENTS)) {
-    const border = CONTINENT_BORDERS[continentId];
+    const border = state.mapId === "us" ? null : CONTINENT_BORDERS[continentId];
+    if (!border) continue;
     const owners = new Set(
       territoriesInContinent(continentId).map((id) => state.territories[id].owner)
     );
@@ -238,17 +249,17 @@ function render() {
     ["indonesia", "new-guinea"], ["madagascar", "east-africa"],
     ["madagascar", "south-africa"],
   ];
-  for (const [a, b] of SEA_ROUTES) {
+  for (const [a, b] of state.mapId === "us" ? [] : SEA_ROUTES) {
     svg.append(make("line", {
-      x1: TERRITORY_ANCHORS[a].x, y1: TERRITORY_ANCHORS[a].y,
-      x2: TERRITORY_ANCHORS[b].x, y2: TERRITORY_ANCHORS[b].y,
+      x1: anchorFor(a).x, y1: anchorFor(a).y,
+      x2: anchorFor(b).x, y2: anchorFor(b).y,
       class: "sea-route",
     }));
   }
 
   if (battleHighlight) {
-    const from = TERRITORY_ANCHORS[battleHighlight.fromId];
-    const to = TERRITORY_ANCHORS[battleHighlight.toId];
+    const from = anchorFor(battleHighlight.fromId);
+    const to = anchorFor(battleHighlight.toId);
     svg.append(make("line", {
       x1: from.x, y1: from.y, x2: to.x, y2: to.y, class: "battle-arrow",
     }));
@@ -264,7 +275,7 @@ function render() {
   // Territory names and army badges.
   for (const id of TERRITORY_IDS) {
     const territory = TERRITORIES[id];
-    const anchor = TERRITORY_ANCHORS[id];
+    const anchor = anchorFor(id);
     const name = make("text", {
       x: anchor.x, y: anchor.y - 10, class: "territory-name",
     });
@@ -281,7 +292,7 @@ function render() {
   }
 
   for (const [playerId, territoryId] of Object.entries(state.capitals ?? {})) {
-    const anchor = TERRITORY_ANCHORS[territoryId];
+    const anchor = anchorFor(territoryId);
     const star = make("text", {
       x: anchor.x + 16, y: anchor.y - 14, class: "capital-star",
       fill: state.players[playerId].color,
@@ -613,8 +624,10 @@ function newGame() {
   const setupMode = document.querySelector("#setup-mode").value;
   const gameMode = document.querySelector("#game-mode").value;
   const teamMode = document.querySelector("#team-mode").value;
+  const mapId = document.querySelector("#map-id").value;
+  const blizzards = document.querySelector("#blizzards").value === "on";
   state = createGame({ playerNames: names, seed, aiCount, aiDifficulty,
-                       playerColors, aiPersonality, setupMode, gameMode, teamMode });
+                       playerColors, aiPersonality, setupMode, gameMode, teamMode, mapId, blizzards });
   rng = createRng(seed + 1000);
   selected = null;
   if (setupMode !== "manual") {
@@ -864,6 +877,7 @@ function resumeOrNewGame() {
     const saved = loadFromStorage(localStorage);
     if (saved) {
       state = saved.state;
+      setMap(state.mapId ?? "world");
       rng = createRng((state.seed ?? 1) + 1000, saved.rngState);
       selected = null;
       const allAi = state.players.every((player) => player.isAI);
@@ -899,6 +913,7 @@ document.querySelector("#import-save").addEventListener("change", async (event) 
   try {
     const saved = parseSave(await file.text());
     state = saved.state;
+    setMap(state.mapId ?? "world");
     rng = createRng((state.seed ?? 1) + 1000, saved.rngState);
     selected = null;
     aiPaused = state.players.every((player) => player.isAI);
