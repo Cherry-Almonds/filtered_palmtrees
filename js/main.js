@@ -439,11 +439,19 @@ function renderPlayers() {
       `${stats.cardsEarned ?? 0} cards earned.`;
     const history = state.history ?? [];
     const maxTurn = Math.max(1, ...history.map((h) => h.turn));
-    const maxCount = Math.max(1, ...history.flatMap((h) => h.counts));
+    const maxCount = 42;
     const lines = state.players.map((player) => {
-      const points = history.map((h) =>
-        `${20 + (h.turn / maxTurn) * 460},${170 - (h.counts[player.id] / maxCount) * 150}`).join(" ");
-      return `<polyline points="${points}" fill="none" stroke="${player.color}" stroke-width="3"/>` +
+      const coords = history.map((h) => [
+        20 + (h.turn / maxTurn) * 460,
+        170 - (h.counts[player.id] / maxCount) * 150,
+      ]);
+      const path = coords.map(([x, y], index) => {
+        if (index === 0) return `M${x},${y}`;
+        const [px, py] = coords[index - 1];
+        const mx = (px + x) / 2;
+        return `Q${px},${py} ${mx},${(py + y) / 2} T${x},${y}`;
+      }).join(" ");
+      return `<path d="${path}" fill="none" stroke="${player.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>` +
         `<text x="24" y="${18 + player.id * 16}" fill="${player.color}" font-size="12">${player.name}</text>`;
     }).join("");
     document.querySelector("#territory-graph").innerHTML =

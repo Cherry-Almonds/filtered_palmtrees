@@ -186,7 +186,7 @@ export function chooseAttack(state, playerId, rng = null) {
           + enemyContinentPath * enemyProgress.bonus * 2
           - exposedAfterCapture * 0.8
           + (state.players[to.owner].cards.length >= 4 ? 5 : 0)
-          + sabotage * 0.5 + easyTarget * 0.5
+          + sabotage * 0.5 + easyTarget * 0.5 + leaderTarget * 2
         : 0;
       const score = margin * 2 + odds * 14 + strategist
         + (completesContinent ? (12 + progress.bonus) * config.continentWeight : 0)
