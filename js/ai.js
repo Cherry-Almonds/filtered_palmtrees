@@ -113,9 +113,12 @@ export function chooseReinforcement(state, playerId, rng = null) {
     const enemies = enemyNeighbors(state, id, playerId);
     const threat = strongestThreat(state, id, playerId) * 2
       + enemies.reduce((sum, enemyId) => sum + state.territories[enemyId].armies, 0) * 0.4;
-    const chokepoint = enemies.some(
-      (enemyId) => TERRITORIES[enemyId].continent !== TERRITORIES[id].continent) ? 4 : 0;
     const progress = continentProgress(state, playerId, TERRITORIES[id].continent);
+    const isContinentEntry = enemies.some(
+      (enemyId) => TERRITORIES[enemyId].continent !== TERRITORIES[id].continent);
+    const chokepoint = isContinentEntry
+      ? (progress.owned === progress.total ? 14 : 5)
+      : 0;
     const nearContinent = progress.total - progress.owned <= 2
       ? progress.bonus * 2 * config.continentWeight : 0;
     const holdsContinent = progress.owned === progress.total
