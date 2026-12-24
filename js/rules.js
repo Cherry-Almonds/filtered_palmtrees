@@ -4,6 +4,20 @@ import { rollDice, shuffle } from "./rng.js";
 // Engine rules. UI and AI both call these; neither edits state directly.
 // Illegal actions throw an Error with a player-readable message.
 
+export function ensureStats(state) {
+  if (!Array.isArray(state.stats)) state.stats = [];
+  state.players.forEach((player, index) => {
+    if (!state.stats[index]) {
+      state.stats[index] = {
+        attacks: 0, captures: 0, eliminations: 0, cardsEarned: 0, setsTraded: 0,
+      };
+    }
+    if (player.isAI === undefined) player.isAI = false;
+  });
+  if (state.lastElimination === undefined) state.lastElimination = null;
+  return state;
+}
+
 export function ownedTerritories(state, playerId) {
   return TERRITORY_IDS.filter((id) => state.territories[id].owner === playerId);
 }
@@ -101,6 +115,8 @@ export function attack(state, fromId, toId, diceCount, rng, diceOverride = null,
     }
   }
 
+  ensureStats(state);
+  state.stats[state.currentPlayer].attacks += 1;
   state.territories[fromId].armies = fromArmiesAfter;
   state.territories[toId].armies = toArmiesAfter;
   if (captured) {
@@ -109,12 +125,19 @@ export function attack(state, fromId, toId, diceCount, rng, diceOverride = null,
     state.territories[fromId].armies -= move;
     state.territories[toId].armies = move;
     state.capturedThisTurn = true;
+    state.stats[state.currentPlayer].captures += 1;
     if (ownedTerritories(state, previousOwner).length === 0) {
       state.players[previousOwner].alive = false;
       eliminatedPlayer = previousOwner;
       transferredCards = state.players[previousOwner].cards.length;
       state.players[state.currentPlayer].cards.push(...state.players[previousOwner].cards);
       state.players[previousOwner].cards = [];
+      state.stats[state.currentPlayer].eliminations += 1;
+      state.lastElimination = {
+        playerId: previousOwner,
+        byPlayerId: state.currentPlayer,
+        turn: state.turn,
+      };
     }
     checkWinner(state);
   }
@@ -211,6 +234,8 @@ export function tradeCards(state, cardIds) {
   state.discard.push(...cards);
   const armies = cardTradeValue(state.cardTradeCount);
   state.cardTradeCount += 1;
+  ensureStats(state);
+  state.stats[state.currentPlayer].setsTraded += 1;
   state.reinforcements += armies;
   let bonusTerritory = null;
   for (const card of cards) {
@@ -257,6 +282,10 @@ export function endTurn(state, rng = null) {
   state.lastCardDrawn = state.capturedThisTurn
     ? drawCard(state, state.currentPlayer, rng ?? Math.random)
     : null;
+  if (state.lastCardDrawn) {
+    ensureStats(state);
+    state.stats[state.currentPlayer].cardsEarned += 1;
+  }
   do {
     state.currentPlayer = (state.currentPlayer + 1) % state.players.length;
     if (state.currentPlayer === 0) state.turn += 1;

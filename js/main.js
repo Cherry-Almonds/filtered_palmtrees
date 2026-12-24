@@ -1,4 +1,4 @@
-import { CONTINENTS, TERRITORIES, TERRITORY_IDS } from "./map-data.js";
+import { CONTINENTS, TERRITORIES, TERRITORY_IDS, territoriesInContinent } from "./map-data.js";
 import { createGame } from "./game-state.js";
 import { attack, cardTradeValue, endAttackPhase, endTurn, fortify, placeReinforcement, startTurn, tradeCards, validateState } from "./rules.js";
 import { cardLabel } from "./cards.js";
@@ -90,8 +90,73 @@ function render() {
   }
   document.querySelector("#end-attack").disabled = state.phase !== "attack";
   document.querySelector("#end-turn").disabled = state.phase !== "fortify";
+  renderPlayers();
   renderCards();
   renderLog();
+}
+
+function continentsHeld(playerId) {
+  return Object.entries(CONTINENTS)
+    .filter(([continentId]) =>
+      territoriesInContinent(continentId)
+        .every((id) => state.territories[id].owner === playerId))
+    .map(([, continent]) => `${continent.name} (+${continent.bonus})`);
+}
+
+function renderPlayers() {
+  const panel = document.querySelector("#player-panel");
+  panel.innerHTML = "";
+  for (const player of state.players) {
+    const territories = TERRITORY_IDS.filter(
+      (id) => state.territories[id].owner === player.id
+    );
+    const armies = territories.reduce(
+      (sum, id) => sum + state.territories[id].armies, 0
+    );
+    const continents = continentsHeld(player.id);
+    const row = document.createElement("div");
+    row.className = "player-row"
+      + (player.id === state.currentPlayer && state.phase !== "gameOver" ? " current" : "")
+      + (player.alive ? "" : " eliminated");
+    const dot = document.createElement("span");
+    dot.className = "player-dot";
+    dot.style.background = player.color;
+    const text = document.createElement("span");
+    text.textContent =
+      `${player.name} · ${player.isAI ? "AI" : "Human"} · ` +
+      `${player.alive ? "Alive" : "Eliminated"} · ` +
+      `${territories.length} territories · ${armies} armies · ` +
+      `${player.cards.length} cards` +
+      (continents.length ? ` · ${continents.join(", ")}` : "");
+    row.append(dot, text);
+    panel.append(row);
+  }
+
+  const banner = document.querySelector("#elimination-banner");
+  if (state.lastElimination) {
+    const { playerId, byPlayerId, turn } = state.lastElimination;
+    document.querySelector("#elimination-text").textContent =
+      `${state.players[playerId].name} was eliminated by ` +
+      `${state.players[byPlayerId].name} on turn ${turn}.`;
+    banner.hidden = false;
+  } else {
+    banner.hidden = true;
+  }
+
+  const winPanel = document.querySelector("#win-panel");
+  if (state.phase === "gameOver" && state.winner !== null) {
+    const winner = state.players[state.winner];
+    const stats = state.stats?.[state.winner] ?? {};
+    document.querySelector("#win-title").textContent = `${winner.name} wins`;
+    document.querySelector("#win-stats").textContent =
+      `Turn ${state.turn} · ${stats.captures ?? 0} captures · ` +
+      `${stats.eliminations ?? 0} eliminations · ` +
+      `${stats.setsTraded ?? 0} sets traded · ` +
+      `${stats.cardsEarned ?? 0} cards earned.`;
+    winPanel.hidden = false;
+  } else {
+    winPanel.hidden = true;
+  }
 }
 
 function renderCards() {
@@ -226,6 +291,11 @@ async function maybeRunAi() {
 }
 
 document.querySelector("#new-game").addEventListener("click", newGame);
+document.querySelector("#play-again").addEventListener("click", newGame);
+document.querySelector("#dismiss-elimination").addEventListener("click", () => {
+  state.lastElimination = null;
+  render();
+});
 document.querySelector("#trade-cards").addEventListener("click", () => {
   const chosen = [...document.querySelectorAll(".card-choice:checked")].map((box) => box.value);
   try {

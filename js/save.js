@@ -1,6 +1,6 @@
 import { SAVE_VERSION } from "./game-state.js";
 import { TERRITORY_IDS } from "./map-data.js";
-import { validateState } from "./rules.js";
+import { ensureStats, validateState } from "./rules.js";
 
 export const SAVE_KEY = "risk-game-save-v1";
 const PHASES = ["reinforce", "attack", "fortify", "gameOver"];
@@ -44,6 +44,7 @@ export function parseSave(json) {
   for (const player of state.players) {
     if (!Array.isArray(player.cards)) player.cards = [];
   }
+  ensureStats(state);
   validateState(state);
   return {
     state,

@@ -118,14 +118,15 @@ then +5, territory bonus +2, forced trade at 5, elimination card
 transfer with forced trade at 6+), autosave/resume with RNG state
 plus export/import save files, heuristic AI opponents for solo play
 (card trades, border reinforcement, favorable attacks, continent
-pressure, fortify to front), turn log, offline PWA.
+pressure, fortify to front), player panel with human/AI/alive status,
+territories, armies, cards and continents, elimination banner, win
+panel with game stats, turn log, offline PWA.
 
 Next milestones:
-1. Mobile map usability: names, larger touch targets, legal highlights,
+1. AI difficulty levels and stronger heuristics.
+2. Mobile map usability: names, larger touch targets, legal highlights,
    defender dice choice.
-2. Win screen and elimination polish.
-3. AI difficulty levels and stronger heuristics.
-4. Prettier territory shapes instead of node circles.
+3. Prettier territory shapes instead of node circles.
 
 Deferred polish (known issue): fortify executes immediately on the
 second click with the count in the box (default 1). Planned branch
@@ -160,4 +161,8 @@ elimination card transfer
 - [ ] Export a save, start a new game, import the save; state restores.
 - [ ] Start a game with AI opponents; AI turns run automatically.
 - [ ] Human input during an AI turn does not change the game.
+- [ ] Player panel shows human/AI, alive/eliminated, territories,
+      armies, cards, and continents for every player.
+- [ ] Eliminating a player shows the elimination banner.
+- [ ] Winning shows the win panel with stats and Play again.
 - [ ] Same seed produces the same initial deal.
