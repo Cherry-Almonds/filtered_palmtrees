@@ -423,3 +423,10 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
   stroke-linejoin: round; stroke-linecap: round;
 }
 .territory { stroke: #ffffff; stroke-width: 1.6; }
+
+.continent-border.us-region { stroke-width: 5; opacity: 1; filter: none; }
+.continent-border.us-region-gap { stroke-width: 10; opacity: 1; filter: none; }
+.mountain-texture {
+  font-size: 15px; fill: rgba(62,39,35,0.45);
+  pointer-events: none; letter-spacing: -4px;
+}

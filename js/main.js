@@ -235,10 +235,17 @@ function render() {
     const claimColor = state.mapId === "us"
       ? US_REGION_COLORS[continentId]
       : claimed ? state.players[[...owners][0]].color : "#f9e79f";
+    if (state.mapId === "us") {
+      svg.append(make("path", {
+        d: border.path, class: "continent-border us-region-gap",
+        style: "stroke:#0d1b2a",
+      }));
+    }
     svg.append(make("path", {
       d: border.path,
       class: `continent-border${claimed ? " claimed" : ""}${state.mapId === "us" ? " us-region" : ""}`,
       stroke: claimColor,
+      style: `stroke:${claimColor}`,
     }));
     if (state.mapId === "us") continue;
     const label = make("text", {
@@ -276,7 +283,7 @@ function render() {
   }
 
   // Alaska-Kamchatka wrap-around markers at the map edges.
-  for (const [x, text] of [[55, "← Kamchatka"], [1145, "Alaska →"]]) {
+  for (const [x, text] of state.mapId === "us" ? [] : [[55, "← Kamchatka"], [1145, "Alaska →"]]) {
     const marker = make("text", { x, y: 155, class: "wrap-marker" });
     marker.textContent = text;
     svg.append(marker);
@@ -299,6 +306,19 @@ function render() {
     });
     armies.textContent = state.territories[id].armies;
     svg.append(armies);
+  }
+
+  if (state.mapId === "us") {
+    for (const id of TERRITORY_IDS) {
+      const region = TERRITORIES[id].continent;
+      if (region !== "rockies" && region !== "appalachian") continue;
+      const anchor = anchorFor(id);
+      const mountain = make("text", {
+        x: anchor.x - 18, y: anchor.y + 26, class: "mountain-texture",
+      });
+      mountain.textContent = "▲▲";
+      svg.append(mountain);
+    }
   }
 
   for (const [playerId, territoryId] of Object.entries(state.capitals ?? {})) {
