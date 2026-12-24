@@ -307,8 +307,18 @@ export function drawCard(state, playerId, rng) {
 }
 
 export function checkWinner(state) {
+  if (state.gameMode === "capital" && state.capitals
+      && Object.keys(state.capitals).length === state.players.length) {
+    const capitalOwners = new Set(Object.values(state.capitals)
+      .map((id) => state.territories[id].owner));
+    if (capitalOwners.size === 1) {
+      state.winner = [...capitalOwners][0];
+      state.phase = "gameOver";
+      return state.winner;
+    }
+  }
   const owners = new Set(TERRITORY_IDS.map((id) => state.territories[id].owner));
-  if (owners.size === 1) {
+  if (owners.size === 1 && [...owners][0] !== -1) {
     state.winner = [...owners][0];
     state.phase = "gameOver";
   }
@@ -344,6 +354,61 @@ export function endTurn(state, rng = null) {
 // Invariants: run after any action in tests / debug mode.
 function advanceSetupPlayer(state) {
   state.currentPlayer = (state.currentPlayer + 1) % state.players.length;
+}
+
+export function capitalExposure(state, playerId, territoryId) {
+  const territory = TERRITORIES[territoryId];
+  const enemyBorders = territory.neighbors
+    .filter((id) => state.territories[id].owner !== playerId).length;
+  const continentBonus = CONTINENTS[territory.continent].bonus;
+  const armies = state.territories[territoryId].armies;
+  const score = enemyBorders * 2 - continentBonus - Math.min(armies, 5) * 0.4;
+  const rating = score <= 1 ? "Safe" : score <= 5 ? "Balanced" : "Exposed";
+  return { enemyBorders, continentBonus, armies, score, rating };
+}
+
+export function startCapitalDraft(state) {
+  state.gameMode = "capital";
+  state.capitals = {};
+  // Reverse turn order offsets first-move advantage.
+  const order = state.players.map((player) => player.id).reverse();
+  state.capitalDraft = { order, index: 0 };
+  state.currentPlayer = order[0];
+  state.phase = "capital-draft";
+  return state;
+}
+
+export function chooseCapital(state, territoryId) {
+  if (state.phase !== "capital-draft") throw new Error("Capitals are chosen during the capital draft.");
+  const territory = state.territories[territoryId];
+  if (!territory) throw new Error(`Unknown territory: ${territoryId}`);
+  if (territory.owner !== state.currentPlayer) {
+    throw new Error("Choose your capital from your own territories.");
+  }
+  const chosen = Object.values(state.capitals ?? {});
+  const chosenContinents = chosen.map((id) => TERRITORIES[id].continent);
+  const ownContinents = new Set(ownedTerritories(state, state.currentPlayer)
+    .map((id) => TERRITORIES[id].continent));
+  const hasDifferentContinent = [...ownContinents]
+    .some((continent) => !chosenContinents.includes(continent));
+  if (hasDifferentContinent && chosenContinents.includes(TERRITORIES[territoryId].continent)) {
+    throw new Error("Capitals must be in different continents where possible.");
+  }
+  const hasNonAdjacent = ownedTerritories(state, state.currentPlayer)
+    .some((id) => !chosen.some((capital) => TERRITORIES[capital].neighbors.includes(id)));
+  if (hasNonAdjacent && chosen.some((capital) => TERRITORIES[capital].neighbors.includes(territoryId))) {
+    throw new Error("Capitals cannot start adjacent to another capital where avoidable.");
+  }
+  state.capitals[state.currentPlayer] = territoryId;
+  state.capitalDraft.index += 1;
+  if (state.capitalDraft.index >= state.capitalDraft.order.length) {
+    state.capitalDraft = null;
+    state.currentPlayer = 0;
+    startTurn(state);
+  } else {
+    state.currentPlayer = state.capitalDraft.order[state.capitalDraft.index];
+  }
+  return state;
 }
 
 export function manualClaim(state, territoryId) {

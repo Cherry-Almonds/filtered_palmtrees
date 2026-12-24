@@ -8,6 +8,8 @@ import {
   findCardSets,
   fortify,
   hasFortifyPath,
+  capitalExposure,
+  chooseCapital,
   manualClaim,
   manualPlace,
   ownedTerritories,
@@ -318,4 +320,32 @@ export function aiSetupStep(state, rng = null) {
     return `${name} placed a setup army on ${TERRITORIES[territoryId].name}.`;
   }
   return null;
+}
+
+
+export function aiCapitalStep(state, rng = null) {
+  if (state.phase !== "capital-draft") return null;
+  const playerId = state.currentPlayer;
+  const name = state.players[playerId].name;
+  const candidates = ownedTerritories(state, playerId);
+  let best = null;
+  let bestScore = Infinity;
+  for (const id of candidates) {
+    const exposure = capitalExposure(state, playerId, id);
+    const noise = rng && rng() < aiConfig(state).mistakeRate ? rng() * 6 : 0;
+    const score = exposure.score + noise;
+    if (score < bestScore) {
+      // Respect draft restrictions; skip illegal picks.
+      try {
+        const probe = structuredClone(state);
+        chooseCapital(probe, id);
+      } catch {
+        continue;
+      }
+      bestScore = score;
+      best = id;
+    }
+  }
+  chooseCapital(state, best ?? candidates[0]);
+  return `${name} chose ${TERRITORIES[best ?? candidates[0]].name} as capital.`;
 }

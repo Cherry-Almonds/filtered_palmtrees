@@ -49,6 +49,8 @@ export function parseSave(json) {
   }
   if (state.pendingCapture === undefined) state.pendingCapture = null;
   if (!state.aiPersonality) state.aiPersonality = "balanced";
+  if (!state.gameMode) state.gameMode = "standard";
+  if (!state.capitals) state.capitals = {};
   ensureStats(state);
   validateState(state);
   return {

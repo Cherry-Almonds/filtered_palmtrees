@@ -1,9 +1,9 @@
 import { CONTINENTS, TERRITORIES, TERRITORY_IDS, territoriesInContinent } from "./map-data.js";
 import { createGame } from "./game-state.js";
-import { attack, cardTradeValue, confirmCaptureMove, endAttackPhase, endTurn, fortify, manualClaim, manualPlace, placeReinforcement, reinforcementBreakdown, startTurn, tradeCards, validateState } from "./rules.js";
+import { attack, cardTradeValue, confirmCaptureMove, endAttackPhase, endTurn, fortify, capitalExposure, chooseCapital, manualClaim, manualPlace, placeReinforcement, reinforcementBreakdown, startCapitalDraft, startTurn, tradeCards, validateState } from "./rules.js";
 import { cardLabel } from "./cards.js";
 import { clearSave, loadFromStorage, parseSave, saveToStorage, serializeSave } from "./save.js";
-import { aiSetupStep, aiTurnSteps } from "./ai.js";
+import { aiCapitalStep, aiSetupStep, aiTurnSteps } from "./ai.js";
 import { CONTINENT_BORDERS, SHORT_LABELS, TERRITORY_ANCHORS, TERRITORY_PATHS } from "./map-shapes.js";
 import { createRng } from "./rng.js";
 
@@ -90,7 +90,9 @@ function render() {
       breakdown.continents.map((c) => ` + ${c.bonus} ${c.name}`).join("") +
       (breakdown.capitalBonus ? " + 1 capital" : "") + ")"
     : "";
-  statusEl.textContent = state.phase === "setup-claim"
+  statusEl.textContent = state.phase === "capital-draft"
+    ? `${player.name}: choose your capital (reverse order draft)`
+    : state.phase === "setup-claim"
     ? `${player.name}: claim a territory`
     : state.phase === "setup-place"
       ? `${player.name}: place setup armies (${state.setup.remainingArmies[state.currentPlayer]} left)`
@@ -226,6 +228,18 @@ function render() {
     svg.append(armies);
   }
 
+  for (const [playerId, territoryId] of Object.entries(state.capitals ?? {})) {
+    const anchor = TERRITORY_ANCHORS[territoryId];
+    const star = make("text", {
+      x: anchor.x + 16, y: anchor.y - 14, class: "capital-star",
+      fill: state.players[playerId].color,
+    });
+    star.textContent = "★";
+    const title = make("title");
+    title.textContent = `${state.players[playerId].name} capital`;
+    star.append(title);
+    svg.append(star);
+  }
   document.querySelector("#end-attack").disabled = state.phase !== "attack";
   document.querySelector("#end-turn").disabled = state.phase !== "fortify";
   renderPlayers();
@@ -341,9 +355,17 @@ function renderCards() {
 function describe(id) {
   const territory = TERRITORIES[id];
   const owner = state.players[state.territories[id].owner];
+  const capitalOwner = Object.entries(state.capitals ?? {})
+    .find(([, territoryId]) => territoryId === id);
+  const exposure = state.phase === "capital-draft"
+    && state.territories[id].owner === state.currentPlayer
+    ? capitalExposure(state, state.currentPlayer, id) : null;
   selectedEl.textContent =
     `${territory.name} (${CONTINENTS[territory.continent].name}): ` +
     `${owner.name}, ${state.territories[id].armies} armies. ` +
+    (capitalOwner ? `Capital of ${state.players[capitalOwner[0]].name}. ` : "") +
+    (exposure ? `Capital rating: ${exposure.rating} ` +
+      `(${exposure.enemyBorders} enemy borders). ` : "") +
     `Borders: ${territory.neighbors.map((n) => TERRITORIES[n].name).join(", ")}.`;
 }
 
@@ -376,7 +398,11 @@ function onTerritoryClick(id) {
     return;
   }
   try {
-    if (state.phase === "setup-claim") {
+    if (state.phase === "capital-draft") {
+      chooseCapital(state, id);
+      selected = id;
+      log(`Capital chosen: ${TERRITORIES[id].name}.`);
+    } else if (state.phase === "setup-claim") {
       manualClaim(state, id);
       selected = id;
       log(`${state.players[state.currentPlayer].name} to claim next.`);
@@ -474,11 +500,15 @@ function newGame() {
   const aiDifficulty = document.querySelector("#ai-difficulty").value;
   const aiPersonality = document.querySelector("#ai-personality").value;
   const setupMode = document.querySelector("#setup-mode").value;
+  const gameMode = document.querySelector("#game-mode").value;
   state = createGame({ playerNames: names, seed, aiCount, aiDifficulty,
-                       playerColors, aiPersonality, setupMode });
+                       playerColors, aiPersonality, setupMode, gameMode });
   rng = createRng(seed + 1000);
   selected = null;
-  if (setupMode !== "manual") startTurn(state);
+  if (setupMode !== "manual") {
+    if (gameMode === "capital") startCapitalDraft(state);
+    else startTurn(state);
+  }
   selectedEl.textContent = "Click a territory.";
   render();
   maybeShowPrivacy();
@@ -492,6 +522,13 @@ async function maybeRunAi() {
   while (state.phase !== "gameOver" && state.players[state.currentPlayer].isAI) {
     aiRunning = true;
     try {
+      if (state.phase === "capital-draft") {
+        const message = aiCapitalStep(state, rng);
+        if (message) log(message);
+        render();
+        await delay(350);
+        continue;
+      }
       if (state.phase.startsWith("setup-")) {
         const message = aiSetupStep(state, rng);
         if (message) log(message);
