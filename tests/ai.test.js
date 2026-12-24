@@ -164,3 +164,9 @@ test("custom names, colors, and AI personality are stored", () => {
     /AI personality/
   );
 });
+
+test("battle odds favor larger attacker and penalize capital defense", async () => {
+  const { battleOdds } = await import("../js/ai.js");
+  assert.ok(battleOdds(10, 3) > battleOdds(4, 3));
+  assert.ok(battleOdds(6, 4, 2) > battleOdds(6, 4, 3));
+});

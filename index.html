@@ -17,7 +17,7 @@
 </head>
 <body>
   <header>
-    <h1>Risk Game <span id="build-version">v0.20.0</span></h1>
+    <h1>Risk Game <span id="build-version">v0.21.0</span></h1>
     <p id="status">Loading…</p>
     <ol id="phase-indicator" aria-label="Turn phases">
       <li data-phase="reinforce">Reinforce</li>
@@ -38,6 +38,7 @@
            role="img" aria-label="World map with 42 territories"></svg>
 
       <div id="turn-controls" class="map-controls map-controls-top" aria-label="Turn controls" hidden>
+        <button id="clear-selection" type="button">Cancel selection</button>
         <button id="end-attack" type="button">End attack</button>
         <button id="end-turn" type="button">End turn</button>
       </div>
@@ -48,6 +49,10 @@
         <button id="zoom-reset" type="button">Fit</button>
       </div>
 
+      <aside id="europe-inset" aria-label="Europe inset">
+        <h2>Europe</h2>
+        <svg id="europe-map" viewBox="495 35 320 250" role="img" aria-label="Enlarged Europe"></svg>
+      </aside>
       <div id="battle-overlay" hidden aria-live="polite">
         <p id="battle-title"></p>
         <div class="battle-dice">

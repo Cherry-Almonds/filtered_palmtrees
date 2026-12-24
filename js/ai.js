@@ -83,6 +83,22 @@ function continentProgress(state, playerId, continentId) {
   return { owned, total: ids.length, bonus: CONTINENTS[continentId].bonus };
 }
 
+// Approximate win probability for an attack using dice counts and
+// army totals, so AI judges odds like a player instead of raw margin.
+export function battleOdds(attackerArmies, defenderArmies, defenderDiceCap = 2) {
+  const attackerDice = Math.min(3, Math.max(1, attackerArmies - 1));
+  const defenderDice = Math.min(defenderDiceCap, Math.max(1, defenderArmies));
+  // Expected exchange edge per roll from dice count, scaled by totals.
+  const diceEdge = (attackerDice - defenderDice) * 0.18;
+  const armyEdge = (attackerArmies - defenderArmies) * 0.07;
+  return Math.max(0.02, Math.min(0.98, 0.42 + diceEdge + armyEdge));
+}
+
+function strongestThreat(state, territoryId, playerId) {
+  return enemyNeighbors(state, territoryId, playerId)
+    .reduce((max, enemyId) => Math.max(max, state.territories[enemyId].armies), 0);
+}
+
 export function chooseReinforcement(state, playerId, rng = null) {
   const owned = ownedTerritories(state, playerId);
   const border = owned.filter((id) => enemyNeighbors(state, id, playerId).length > 0);
@@ -95,14 +111,17 @@ export function chooseReinforcement(state, playerId, rng = null) {
   let bestScore = -Infinity;
   for (const id of candidates) {
     const enemies = enemyNeighbors(state, id, playerId);
-    const threat = enemies.reduce((sum, enemyId) => sum + state.territories[enemyId].armies, 0);
+    const threat = strongestThreat(state, id, playerId) * 2
+      + enemies.reduce((sum, enemyId) => sum + state.territories[enemyId].armies, 0) * 0.4;
+    const chokepoint = enemies.some(
+      (enemyId) => TERRITORIES[enemyId].continent !== TERRITORIES[id].continent) ? 4 : 0;
     const progress = continentProgress(state, playerId, TERRITORIES[id].continent);
     const nearContinent = progress.total - progress.owned <= 2
       ? progress.bonus * 2 * config.continentWeight : 0;
     const holdsContinent = progress.owned === progress.total
       ? config.defendContinent + progress.bonus : 0;
     const score = threat - state.territories[id].armies * 1.5
-      + nearContinent + holdsContinent;
+      + nearContinent + holdsContinent + chokepoint;
     if (score > bestScore) {
       bestScore = score;
       best = id;
@@ -134,8 +153,13 @@ export function chooseAttack(state, playerId, rng = null) {
       let threshold = state.turn > 25 ? 0
         : state.capturedThisTurn ? config.attackMargin + 1 : config.attackMargin;
       if (strategic && state.aiDifficulty === "hard") threshold = Math.min(threshold, -1);
-      if (margin < threshold) continue;
-      const score = margin * 2
+      const odds = battleOdds(from.armies, to.armies,
+        state.gameMode === "capital" && state.capitals?.[to.owner] === toId ? 3 : 2);
+      const minOdds = state.aiDifficulty === "hard" ? 0.38
+        : state.aiDifficulty === "easy" ? 0.62 : 0.5;
+      if (margin < threshold && !(strategic && odds >= minOdds)) continue;
+      if (!strategic && odds < minOdds && state.turn <= 25) continue;
+      const score = margin * 2 + odds * 14
         + (completesContinent ? (12 + progress.bonus) * config.continentWeight : 0)
         + (breaksContinent ? (8 + enemyProgress.bonus) * config.breakWeight : 0)
         + (eliminates ? 15 * config.eliminateWeight : 0)
@@ -165,8 +189,7 @@ export function chooseFortify(state, playerId) {
     for (const toId of border) {
       if (toId === fromId) continue;
       if (!hasFortifyPath(state, fromId, toId)) continue;
-      const threat = enemyNeighbors(state, toId, playerId)
-        .reduce((sum, enemyId) => sum + state.territories[enemyId].armies, 0);
+      const threat = strongestThreat(state, toId, playerId) * 2;
       const score = (isInterior ? 20 : 0) + threat
         - state.territories[toId].armies * 2 + from.armies;
       if (score > bestScore) {
