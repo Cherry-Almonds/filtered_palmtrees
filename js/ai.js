@@ -171,8 +171,10 @@ export function chooseAttack(state, playerId, rng = null) {
       const enemyContinentPath = enemyProgress.owned / enemyProgress.total;
       const exposedAfterCapture = enemyNeighbors(state, toId, playerId)
         .filter((id) => id !== fromId).length;
-      const sabotage = enemyProgress.total - enemyProgress.owned <= 1
-        ? enemyProgress.bonus * 6 : 0;
+      const sabotage = breaksContinent
+        ? 20 + enemyProgress.bonus * 8
+        : enemyProgress.total - enemyProgress.owned <= 1
+          ? enemyProgress.bonus * 6 : 0;
       const easyTarget = to.armies <= 2 ? 6 : to.armies <= 4 ? 3 : 0;
       const leaderTerritories = Math.max(
         ...state.players.map((_, index) => ownedTerritories(state, index).length));

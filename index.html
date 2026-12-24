@@ -17,7 +17,7 @@
 </head>
 <body>
   <header>
-    <h1>Risk Game <span id="build-version">v0.27.1</span></h1>
+    <h1>Risk Game <span id="build-version">v0.27.2</span></h1>
     <p id="status">Loading…</p>
     <ol id="phase-indicator" aria-label="Turn phases">
       <li data-phase="reinforce">Reinforce</li>
@@ -197,6 +197,15 @@
           <label>Player 6 name <input id="player-name-5" type="text" value="Orange"></label>
           <label>Player 6 color <input id="player-color-5" type="color" value="#ca6f1e"></label>
         </details>
+        <label>
+          Battle portraits
+          <select id="portrait-style">
+            <option value="samurai">Samurai</option>
+            <option value="french">French 1800s</option>
+            <option value="german">German WWI</option>
+            <option value="american" selected>American</option>
+          </select>
+        </label>
         <label>
           Game mode
           <select id="game-mode">

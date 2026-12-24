@@ -79,7 +79,11 @@ function playTone(frequency, duration = 0.12) {
 function showBattle(fromId, toId, result) {
   battleHighlight = { fromId, toId };
   const overlay = document.querySelector("#battle-overlay");
+  const portraits = { samurai: "⚔️ Samurai", french: "🎖️ French 1800s",
+    german: "🪖 German WWI", american: "⭐ American" };
+  const portraitStyle = document.querySelector("#portrait-style")?.value ?? "american";
   document.querySelector("#battle-title").textContent =
+    `${portraits[portraitStyle] ?? portraits.american} · ` +
     `${TERRITORIES[fromId].name} → ${TERRITORIES[toId].name}`;
   document.querySelector("#battle-attacker-dice").textContent =
     result.attackerRolls.map((roll) => DICE_FACES[roll]).join(" ");
@@ -287,6 +291,15 @@ function render() {
     const marker = make("text", { x, y: 155, class: "wrap-marker" });
     marker.textContent = text;
     svg.append(marker);
+  }
+
+  if (state.mapId === "us") {
+    const nc = anchorFor("north-carolina");
+    const me = anchorFor("maine");
+    svg.append(make("path", {
+      d: `M${nc.x},${nc.y} Q1180,300 ${me.x},${me.y}`,
+      class: "sea-route",
+    }));
   }
 
   // Territory names and army badges.

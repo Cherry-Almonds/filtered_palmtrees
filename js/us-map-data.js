@@ -69,3 +69,7 @@ export const US_TERRITORIES = {
 for (const [id, neighbors] of Object.entries(US_ADJACENCY)) {
   US_TERRITORIES[id].neighbors = neighbors;
 }
+
+// Coastal sea route: North Carolina <-> Maine.
+US_TERRITORIES["north-carolina"].neighbors.push("maine");
+US_TERRITORIES.maine.neighbors.push("north-carolina");
