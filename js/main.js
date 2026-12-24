@@ -10,6 +10,8 @@ import { US_REGION_COLORS } from "./us-map-data.js";
 import { EUROPE_REGION_BORDERS, EUROPE_TERRITORY_ANCHORS, EUROPE_TERRITORY_PATHS } from "./europe-map-shapes.js";
 import { EUROPE_REGION_COLORS } from "./europe-map-data.js";
 import { EUROPE_GREY_LAND } from "./europe-grey-land.js";
+import { EUROPE84_ANCHORS, EUROPE84_PATHS } from "./europe84-shapes.js";
+import { EUROPE84_REGION_COLORS } from "./europe84-map-data.js";
 import { bindSettings, syncSettings } from "./settings.js";
 bindSettings();
 import { createRng } from "./rng.js";
@@ -18,16 +20,13 @@ const svg = document.querySelector("#map");
 function anchorFor(id) {
   if (state?.mapId === "us") return US_TERRITORY_ANCHORS[id];
   if (state?.mapId === "europe") return EUROPE_TERRITORY_ANCHORS[id];
-  if (state?.mapId === "europe84") {
-    const base = EUROPE_TERRITORY_ANCHORS[id.replace(/-[ab]$/, "")];
-    return { x: base.x + (id.endsWith("-b") ? 14 : -14), y: base.y };
-  }
+  if (state?.mapId === "europe84") return EUROPE84_ANCHORS[id];
   return TERRITORY_ANCHORS[id];
 }
 function pathFor(id) {
   if (state?.mapId === "us") return US_TERRITORY_PATHS[id];
   if (state?.mapId === "europe") return EUROPE_TERRITORY_PATHS[id];
-  if (state?.mapId === "europe84") return EUROPE_TERRITORY_PATHS[id.replace(/-[ab]$/, "")];
+  if (state?.mapId === "europe84") return EUROPE84_PATHS[id];
   return TERRITORY_PATHS[id];
 }
 const statusEl = document.querySelector("#status");
@@ -258,7 +257,7 @@ function render() {
     );
     const claimed = owners.size === 1 && [...owners][0] >= 0;
     const claimColor = state.mapId === "us" ? US_REGION_COLORS[continentId]
-      : state.mapId === "europe" || state.mapId === "europe84" ? EUROPE_REGION_COLORS[continentId]
+      : state.mapId === "europe84" ? EUROPE84_REGION_COLORS[continentId] : state.mapId === "europe" ? EUROPE_REGION_COLORS[continentId]
       : claimed ? state.players[[...owners][0]].color : "#f9e79f";
     if (state.mapId === "us") {
       svg.append(make("path", {
@@ -339,7 +338,7 @@ function render() {
     const name = make("text", {
       x: anchor.x, y: anchor.y - 10, class: "territory-name",
     });
-    name.textContent = SHORT_LABELS[id] ?? territory.name;
+    name.textContent = state.mapId === "europe84" ? "" : SHORT_LABELS[id] ?? territory.name;
     svg.append(name);
     svg.append(make("circle", {
       cx: anchor.x, cy: anchor.y + 9, r: 11, class: "army-badge",
