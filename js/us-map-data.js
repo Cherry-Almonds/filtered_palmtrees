@@ -73,3 +73,17 @@ for (const [id, neighbors] of Object.entries(US_ADJACENCY)) {
 // Coastal sea route: North Carolina <-> Maine.
 US_TERRITORIES["north-carolina"].neighbors.push("maine");
 US_TERRITORIES.maine.neighbors.push("north-carolina");
+
+// Contiguous state-border additions.
+for (const [a, b] of [
+  ["california", "nevada"], ["california", "arizona"], ["california", "oregon"],
+  ["north-carolina", "virginia-west-virginia"], ["north-carolina", "tennessee"],
+  ["north-carolina", "south-carolina"], ["north-carolina", "georgia"],
+  ["nevada", "utah"], ["utah", "colorado"], ["colorado", "kansas"],
+  ["kansas", "missouri"], ["missouri", "illinois"],
+]) {
+  if (US_TERRITORIES[a] && US_TERRITORIES[b]) {
+    if (!US_TERRITORIES[a].neighbors.includes(b)) US_TERRITORIES[a].neighbors.push(b);
+    if (!US_TERRITORIES[b].neighbors.includes(a)) US_TERRITORIES[b].neighbors.push(a);
+  }
+}

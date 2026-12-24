@@ -200,7 +200,7 @@ function render() {
 
   if (state.mapId === "europe") {
     svg.append(make("path", {
-      d: "M0,520 L1200,520 L1200,620 L0,620 Z M1020,0 L1200,0 L1200,620 L1020,620 Z",
+      d: "M0,470 L360,470 L520,520 L760,500 L1200,470 L1200,620 L0,620 Z M980,0 L1200,0 L1200,620 L980,620 L1020,420 L980,220 Z",
       fill: "#808b96", opacity: "0.55", class: "unplayable-land",
     }));
   }
@@ -281,7 +281,7 @@ function render() {
     ["indonesia", "new-guinea"], ["madagascar", "east-africa"],
     ["madagascar", "south-africa"],
   ];
-  for (const [a, b] of state.mapId === "us" ? [] : SEA_ROUTES) {
+  for (const [a, b] of state.mapId === "world" ? SEA_ROUTES : []) {
     svg.append(make("line", {
       x1: anchorFor(a).x, y1: anchorFor(a).y,
       x2: anchorFor(b).x, y2: anchorFor(b).y,
@@ -298,7 +298,7 @@ function render() {
   }
 
   // Alaska-Kamchatka wrap-around markers at the map edges.
-  for (const [x, text] of state.mapId === "us" ? [] : [[55, "← Kamchatka"], [1145, "Alaska →"]]) {
+  for (const [x, text] of state.mapId === "world" ? [[55, "← Kamchatka"], [1145, "Alaska →"]] : []) {
     const marker = make("text", { x, y: 155, class: "wrap-marker" });
     marker.textContent = text;
     svg.append(marker);
