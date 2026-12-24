@@ -41,3 +41,10 @@ test("index.html links the manifest and apple touch icon", () => {
   assert.match(html, /rel="apple-touch-icon"/);
   assert.match(html, /name="theme-color"/);
 });
+
+test("static assets are network-first so updates are not masked by stale cache", () => {
+  const sw = readFileSync(join(root, "service-worker.js"), "utf8");
+  assert.match(sw, /network first when online/);
+  const html = readFileSync(join(root, "index.html"), "utf8");
+  assert.match(html, /id="build-version"/);
+});

@@ -370,3 +370,5 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .battle-side h3 { margin: 0 0 0.4rem; }
 .battle-side p { margin: 0.25rem 0; }
 .battle-vs { align-self: center; font-weight: 900; font-size: 1.2rem; }
+
+#build-version { font-size: 0.75rem; color: #f9e79f; font-weight: 700; }
