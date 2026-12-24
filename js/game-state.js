@@ -1,6 +1,7 @@
 import { TERRITORY_IDS, setMap } from "./map-data.js";
 import { createRng, shuffle } from "./rng.js";
 import { createDeck } from "./cards.js";
+import { EUROPE_1939_ALIGNMENT } from "./europe-map-data.js";
 
 export const PLAYER_COLORS = ["#c0392b", "#2471a3", "#229954", "#b7950b", "#7d3c98", "#ca6f1e"];
 export const STARTING_ARMIES = { 2: 40, 3: 35, 4: 30, 5: 25, 6: 20 };
@@ -59,6 +60,15 @@ export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, a
       territories[territoryId] = blizzardIds.includes(territoryId)
         ? { owner: -2, armies: 0 }
         : { owner: -1, armies: 0 };
+    }
+  } else if (setupMode === "historical") {
+    const spheres = { axis: 0, allies: 1 % players.length, ussr: 2 % players.length };
+    for (const territoryId of TERRITORY_IDS) {
+      const base = territoryId.replace(/-[ab]$/, "");
+      const sphere = EUROPE_1939_ALIGNMENT[base];
+      territories[territoryId] = blizzardIds.includes(territoryId)
+        ? { owner: -2, armies: 0 }
+        : { owner: sphere ? spheres[sphere] : Math.floor(rng() * players.length), armies: 3 };
     }
   } else {
     const dealt = shuffle(TERRITORY_IDS.filter((id) => !blizzardIds.includes(id)), rng);

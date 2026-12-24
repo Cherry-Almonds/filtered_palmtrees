@@ -16,10 +16,19 @@ import { createRng } from "./rng.js";
 
 const svg = document.querySelector("#map");
 function anchorFor(id) {
-  return state?.mapId === "us" ? US_TERRITORY_ANCHORS[id] : state?.mapId === "europe" ? EUROPE_TERRITORY_ANCHORS[id] : TERRITORY_ANCHORS[id];
+  if (state?.mapId === "us") return US_TERRITORY_ANCHORS[id];
+  if (state?.mapId === "europe") return EUROPE_TERRITORY_ANCHORS[id];
+  if (state?.mapId === "europe84") {
+    const base = EUROPE_TERRITORY_ANCHORS[id.replace(/-[ab]$/, "")];
+    return { x: base.x + (id.endsWith("-b") ? 14 : -14), y: base.y };
+  }
+  return TERRITORY_ANCHORS[id];
 }
 function pathFor(id) {
-  return state?.mapId === "us" ? US_TERRITORY_PATHS[id] : state?.mapId === "europe" ? EUROPE_TERRITORY_PATHS[id] : TERRITORY_PATHS[id];
+  if (state?.mapId === "us") return US_TERRITORY_PATHS[id];
+  if (state?.mapId === "europe") return EUROPE_TERRITORY_PATHS[id];
+  if (state?.mapId === "europe84") return EUROPE_TERRITORY_PATHS[id.replace(/-[ab]$/, "")];
+  return TERRITORY_PATHS[id];
 }
 const statusEl = document.querySelector("#status");
 const selectedEl = document.querySelector("#selected");
@@ -199,7 +208,7 @@ function render() {
     }
   }
 
-  if (state.mapId === "europe") {
+  if (state.mapId === "europe" || state.mapId === "europe84") {
     svg.append(make("path", {
       d: EUROPE_GREY_LAND, fill: "#808b96", opacity: "0.8",
       class: "unplayable-land", "fill-rule": "evenodd",
@@ -241,7 +250,7 @@ function render() {
   // claims the whole continent, then that player's color.
   for (const [continentId, continent] of Object.entries(CONTINENTS)) {
     const border = state.mapId === "us" ? US_REGION_BORDERS[continentId]
-      : state.mapId === "europe" ? EUROPE_REGION_BORDERS[continentId]
+      : state.mapId === "europe" || state.mapId === "europe84" ? EUROPE_REGION_BORDERS[continentId]
       : CONTINENT_BORDERS[continentId];
     if (!border) continue;
     const owners = new Set(
@@ -249,7 +258,7 @@ function render() {
     );
     const claimed = owners.size === 1 && [...owners][0] >= 0;
     const claimColor = state.mapId === "us" ? US_REGION_COLORS[continentId]
-      : state.mapId === "europe" ? EUROPE_REGION_COLORS[continentId]
+      : state.mapId === "europe" || state.mapId === "europe84" ? EUROPE_REGION_COLORS[continentId]
       : claimed ? state.players[[...owners][0]].color : "#f9e79f";
     if (state.mapId === "us") {
       svg.append(make("path", {
