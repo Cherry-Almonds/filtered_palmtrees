@@ -488,3 +488,14 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
   .zoom-controls button { min-width: 2.6rem; min-height: 2.6rem; }
   header h1 { font-size: 1rem; }
 }
+
+#settings-panel { display: flex; flex-direction: column; }
+#settings-panel label:has(#map-id) { order: -10; }
+#settings-panel label:has(#player-count) { order: -9; }
+#settings-panel label:has(#ai-count) { order: -8; }
+#settings-panel label:has(#ai-difficulty) { order: -7; }
+#settings-panel label:has(#team-mode) { order: -6; }
+#settings-panel label:has(#setup-mode) { order: -5; }
+#settings-panel label:has(#historical-side) { order: -4; }
+#settings-panel #new-game { order: -3; }
+#settings-panel #new-game-confirm { order: -2; }
