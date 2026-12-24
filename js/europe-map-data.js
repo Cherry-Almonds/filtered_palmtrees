@@ -62,3 +62,14 @@ for (const [a, b] of [
   if (!EUROPE_TERRITORIES[a].neighbors.includes(b)) EUROPE_TERRITORIES[a].neighbors.push(b);
   if (!EUROPE_TERRITORIES[b].neighbors.includes(a)) EUROPE_TERRITORIES[b].neighbors.push(a);
 }
+
+// Sea route corrections: only West Africa to Southern Europe,
+// South Eastern Europe to North Africa and Orient/Turkey.
+for (const [a, b] of [["albania", "libya"], ["italy", "libya"], ["yugoslavia", "libya"], ["greece", "egypt"]]) {
+  EUROPE_TERRITORIES[a].neighbors = EUROPE_TERRITORIES[a].neighbors.filter((n) => n !== b);
+  EUROPE_TERRITORIES[b].neighbors = EUROPE_TERRITORIES[b].neighbors.filter((n) => n !== a);
+}
+for (const [a, b] of [["morocco", "italy"], ["greece", "libya"], ["greece", "turkey"]]) {
+  if (!EUROPE_TERRITORIES[a].neighbors.includes(b)) EUROPE_TERRITORIES[a].neighbors.push(b);
+  if (!EUROPE_TERRITORIES[b].neighbors.includes(a)) EUROPE_TERRITORIES[b].neighbors.push(a);
+}
