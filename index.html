@@ -17,7 +17,7 @@
 </head>
 <body>
   <header>
-    <h1>Risk Game <span id="build-version">v0.28.5</span></h1>
+    <h1>Risk Game <span id="build-version">v0.28.6</span></h1>
     <p id="status">Loading…</p>
     <ol id="phase-indicator" aria-label="Turn phases">
       <li data-phase="reinforce">Reinforce</li>
@@ -197,6 +197,14 @@
           <label>Player 5 color <input id="player-color-4" type="color" value="#7d3c98"></label>
           <label>Player 6 name <input id="player-name-5" type="text" value="Orange"></label>
           <label>Player 6 color <input id="player-color-5" type="color" value="#ca6f1e"></label>
+          <label>AI difficulty per player
+            <select id="ai-difficulty-0"><option value="easy">P1 Easy</option><option value="normal">P1 Normal</option><option value="hard" selected>P1 Hard</option></select>
+            <select id="ai-difficulty-1"><option value="easy">P2 Easy</option><option value="normal">P2 Normal</option><option value="hard" selected>P2 Hard</option></select>
+            <select id="ai-difficulty-2"><option value="easy">P3 Easy</option><option value="normal">P3 Normal</option><option value="hard" selected>P3 Hard</option></select>
+            <select id="ai-difficulty-3"><option value="easy">P4 Easy</option><option value="normal">P4 Normal</option><option value="hard" selected>P4 Hard</option></select>
+            <select id="ai-difficulty-4"><option value="easy">P5 Easy</option><option value="normal">P5 Normal</option><option value="hard" selected>P5 Hard</option></select>
+            <select id="ai-difficulty-5"><option value="easy">P6 Easy</option><option value="normal">P6 Normal</option><option value="hard" selected>P6 Hard</option></select>
+          </label>
         </details>
         <label>
           Turn order

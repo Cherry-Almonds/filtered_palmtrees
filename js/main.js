@@ -411,7 +411,10 @@ function renderPlayers() {
   }
 
   const banner = document.querySelector("#elimination-banner");
-  if (state.lastElimination) {
+  const eliminationKey = state.lastElimination
+    ? `${state.lastElimination.playerId}-${state.lastElimination.turn}` : null;
+  if (state.lastElimination && eliminationKey !== window.__shownElimination) {
+    window.__shownElimination = eliminationKey;
     const { playerId, byPlayerId, turn } = state.lastElimination;
     document.querySelector("#elimination-text").textContent =
       `${state.players[playerId].name} was eliminated by ` +
@@ -747,6 +750,8 @@ function newGame() {
   const aiDifficulty = document.querySelector("#ai-difficulty").value;
   const aiPersonality = aiDifficulty === "hard" ? "aggressive" : aiDifficulty === "easy" ? "defensive" : "balanced";
   const cardValues = document.querySelector("#card-values").value;
+  const aiDifficulties = [0,1,2,3,4,5].map((index) =>
+    document.querySelector(`#ai-difficulty-${index}`)?.value ?? aiDifficulty);
   const randomOrder = document.querySelector("#turn-order").value === "random";
   const setupMode = document.querySelector("#setup-mode").value;
   const gameMode = document.querySelector("#game-mode").value;
@@ -754,7 +759,7 @@ function newGame() {
   const mapId = document.querySelector("#map-id").value;
   const blizzards = document.querySelector("#blizzards").value === "on";
   state = createGame({ playerNames: names, seed, aiCount, aiDifficulty,
-                       playerColors, aiPersonality, setupMode, gameMode, teamMode, mapId, blizzards, cardValues, randomOrder });
+                       playerColors, aiPersonality, setupMode, gameMode, teamMode, mapId, blizzards, cardValues, randomOrder, aiDifficulties });
   rng = createRng(seed + 1000);
   selected = null;
   if (setupMode !== "manual") {

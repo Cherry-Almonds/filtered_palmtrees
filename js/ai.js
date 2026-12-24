@@ -48,8 +48,9 @@ const DIFFICULTY = {
   },
 };
 
-export function aiConfig(state) {
-  const base = { ...(DIFFICULTY[state.aiDifficulty] ?? DIFFICULTY.normal) };
+export function aiConfig(state, playerId = state.currentPlayer) {
+  const difficulty = state.players[playerId]?.aiDifficulty ?? state.aiDifficulty;
+  const base = { ...(DIFFICULTY[difficulty] ?? DIFFICULTY.normal) };
   switch (state.aiPersonality) {
     case "aggressive":
       base.attackMargin -= 1;
@@ -105,7 +106,7 @@ export function chooseReinforcement(state, playerId, rng = null) {
   const owned = ownedTerritories(state, playerId);
   const border = owned.filter((id) => enemyNeighbors(state, id, playerId).length > 0);
   const candidates = border.length ? border : owned;
-  const config = aiConfig(state);
+  const config = aiConfig(state, playerId);
   if (rng && rng() < config.mistakeRate) {
     return candidates[Math.floor(rng() * candidates.length)];
   }
@@ -127,7 +128,7 @@ export function chooseReinforcement(state, playerId, rng = null) {
       ? config.defendContinent + progress.bonus : 0;
     const stackingEnemy = enemies.some(
       (enemyId) => state.territories[enemyId].armies >= state.territories[id].armies + 4);
-    const stackDefense = state.aiDifficulty === "hard" && stackingEnemy ? 40 : 0;
+    const stackDefense = (state.players[playerId]?.aiDifficulty ?? state.aiDifficulty) === "hard" && stackingEnemy ? 40 : 0;
     const score = threat - state.territories[id].armies * 1.5 + stackDefense
       + nearContinent + holdsContinent + chokepoint;
     if (score > bestScore) {
@@ -139,7 +140,7 @@ export function chooseReinforcement(state, playerId, rng = null) {
 }
 
 export function chooseAttack(state, playerId, rng = null) {
-  const config = aiConfig(state);
+  const config = aiConfig(state, playerId);
   const options = [];
   let best = null;
   let bestScore = -Infinity;
@@ -160,11 +161,11 @@ export function chooseAttack(state, playerId, rng = null) {
       // a clear advantage and often passes up continent plays.
       let threshold = state.turn > 25 ? 0
         : state.capturedThisTurn ? config.attackMargin + 1 : config.attackMargin;
-      if (strategic && state.aiDifficulty === "hard") threshold = Math.min(threshold, -1);
+      if (strategic && (state.players[playerId]?.aiDifficulty ?? state.aiDifficulty) === "hard") threshold = Math.min(threshold, -1);
       const odds = battleOdds(from.armies, to.armies,
         state.gameMode === "capital" && state.capitals?.[to.owner] === toId ? 3 : 2);
-      const minOdds = state.aiDifficulty === "hard" ? 0.38
-        : state.aiDifficulty === "easy" ? 0.62 : 0.5;
+      const minOdds = (state.players[playerId]?.aiDifficulty ?? state.aiDifficulty) === "hard" ? 0.38
+        : (state.players[playerId]?.aiDifficulty ?? state.aiDifficulty) === "easy" ? 0.62 : 0.5;
       if (margin < threshold && !(strategic && odds >= minOdds)) continue;
       if (!strategic && odds < minOdds && state.turn <= 25) continue;
       const continentPath = progress.owned / progress.total;
@@ -180,7 +181,7 @@ export function chooseAttack(state, playerId, rng = null) {
         ...state.players.map((_, index) => ownedTerritories(state, index).length));
       const leaderTarget = ownedTerritories(state, to.owner).length === leaderTerritories
         && to.owner !== playerId ? 4 : 0;
-      const strategist = state.aiDifficulty === "hard"
+      const strategist = (state.players[playerId]?.aiDifficulty ?? state.aiDifficulty) === "hard"
         ? continentPath * progress.bonus * 3
           + enemyContinentPath * enemyProgress.bonus * 2
           - exposedAfterCapture * 0.8
@@ -238,7 +239,7 @@ function* tradeAndPlace(state, playerId, name, rng = null) {
       : hand.length >= 6;
     // Hard holds a set for a larger trade value unless forced.
     const holdForValue = !mustTrade
-      && cardTradeValue(state.cardTradeCount) < aiConfig(state).holdCardsUntil;
+      && cardTradeValue(state.cardTradeCount) < aiConfig(state, playerId).holdCardsUntil;
     if (!set || holdForValue || !(mustTrade || state.phase === "reinforce")) break;
     const result = tradeCards(state, set);
     yield {
@@ -283,7 +284,7 @@ export function* aiTurnSteps(state, rng, { maxAttacks = 80 } = {}) {
         // AI advances all but one on Hard, minimum otherwise.
         const pending = state.pendingCapture;
         confirmCaptureMove(state,
-          state.aiDifficulty === "hard" ? pending.maxMove : pending.minMove);
+          (state.players[playerId]?.aiDifficulty ?? state.aiDifficulty) === "hard" ? pending.maxMove : pending.minMove);
       }
       attacks += 1;
       yield {
@@ -313,7 +314,7 @@ export function* aiTurnSteps(state, rng, { maxAttacks = 80 } = {}) {
 
   if (state.phase === "fortify") {
     if (!state.fortifiedThisTurn) {
-      const skipFortify = rng && rng() < aiConfig(state).mistakeRate;
+      const skipFortify = rng && rng() < aiConfig(state, playerId).mistakeRate;
       const move = skipFortify ? null : chooseFortify(state, playerId);
       if (move && move.count >= 1) {
         fortify(state, move.fromId, move.toId, move.count);
@@ -375,7 +376,7 @@ export function continentDesirability(continentId) {
 export function aiSetupStep(state, rng = null) {
   const playerId = state.currentPlayer;
   const name = state.players[playerId].name;
-  const config = aiConfig(state);
+  const config = aiConfig(state, playerId);
   if (state.phase === "setup-claim") {
     const unclaimed = Object.keys(TERRITORIES)
       .filter((id) => state.territories[id].owner === -1);
@@ -427,7 +428,7 @@ export function aiCapitalStep(state, rng = null) {
   let bestScore = Infinity;
   for (const id of candidates) {
     const exposure = capitalExposure(state, playerId, id);
-    const noise = rng && rng() < aiConfig(state).mistakeRate ? rng() * 6 : 0;
+    const noise = rng && rng() < aiConfig(state, playerId).mistakeRate ? rng() * 6 : 0;
     const score = exposure.score + noise;
     if (score < bestScore) {
       // Respect draft restrictions; skip illegal picks.
