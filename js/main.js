@@ -450,7 +450,17 @@ function renderCards() {
     hand.style.borderColor = owner.color;
     hand.style.background = `linear-gradient(180deg, ${owner.color}33, rgba(27,38,49,0.92))`;
     const heading = document.createElement("h3");
-    heading.textContent = `${owner.name} (${owner.cards.length})`;
+    const portrait = document.createElement("span");
+    portrait.className = "player-portrait";
+    portrait.style.background = owner.color;
+    const portraitIcons = ["⚔️", "🎖️", "🪖", "⭐", "👑", "🛡️"];
+    const portraitOrder = portraitIcons
+      .map((icon, index) => ({ icon, key: (state.seed * (index + 3)) % 97 }))
+      .sort((a, b) => a.key - b.key)
+      .map((entry) => entry.icon);
+    portrait.textContent = portraitOrder[owner.id % portraitOrder.length];
+    portrait.title = `${owner.name} portrait`;
+    heading.append(portrait, `${owner.name} (${owner.cards.length})`);
     heading.style.color = owner.color;
     hand.append(heading);
     if (owner.cards.length === 0) {

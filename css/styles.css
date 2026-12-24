@@ -393,6 +393,7 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 }
 
 .sea-route {
+  fill: none;
   stroke: #fdfefe; stroke-width: 3; stroke-dasharray: 7 6;
   opacity: 0.9; pointer-events: none;
   filter: drop-shadow(0 1px 2px rgba(0,0,0,0.8));
@@ -433,3 +434,9 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 
 .continent-border.us-region { stroke-width: 3; }
 .continent-border.us-region-gap { stroke-width: 5.5; }
+
+.player-portrait {
+  display:inline-flex; align-items:center; justify-content:center;
+  width:2rem; height:2rem; border-radius:50%; margin-right:0.4rem;
+  border:2px solid #fff; font-size:1.05rem; vertical-align:middle;
+}
