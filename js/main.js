@@ -393,7 +393,9 @@ function closeConfirm() {
 }
 
 function onTerritoryClick(id) {
-  if (aiRunning) {
+  // Never let a human click act for an AI player, including during
+  // manual draft, capital draft, and AI turns.
+  if (aiRunning || state.players[state.currentPlayer]?.isAI) {
     describe(id);
     return;
   }
@@ -519,9 +521,12 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function maybeRunAi() {
   if (aiRunning) return;
-  while (state.phase !== "gameOver" && state.players[state.currentPlayer].isAI) {
-    aiRunning = true;
-    try {
+  if (state.phase === "gameOver" || !state.players[state.currentPlayer]?.isAI) return;
+  // Hold the lock for the whole AI sequence. Releasing it between
+  // setup steps let human clicks claim territories for the AI.
+  aiRunning = true;
+  try {
+    while (state.phase !== "gameOver" && state.players[state.currentPlayer]?.isAI) {
       if (state.phase === "capital-draft") {
         const message = aiCapitalStep(state, rng);
         if (message) log(message);
@@ -544,12 +549,12 @@ async function maybeRunAi() {
         const factor = { slow: 1.8, normal: 1, fast: 0.35, instant: 0 }[speed] ?? 1;
         await delay((action.type === "attack" ? 550 : action.type === "reinforce" ? 90 : 300) * factor);
       }
-    } catch (error) {
-      selectedEl.textContent = `AI error: ${error.message}`;
-      break;
-    } finally {
-      aiRunning = false;
+      render();
     }
+  } catch (error) {
+    selectedEl.textContent = `AI error: ${error.message}`;
+  } finally {
+    aiRunning = false;
     render();
   }
 }

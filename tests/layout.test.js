@@ -51,3 +51,9 @@ test("battle presentation: dice overlay, phase indicator, sound toggle", () => {
   const main = readFileSync(join(root, "js/main.js"), "utf8");
   assert.match(main, /showBattle/);
 });
+
+test("human clicks cannot act for AI during manual draft", () => {
+  const main = readFileSync(join(root, "js/main.js"), "utf8");
+  assert.match(main, /state\.players\[state\.currentPlayer\]\?\.isAI/);
+  assert.match(main, /Hold the lock for the whole AI sequence/);
+});
