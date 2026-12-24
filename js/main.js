@@ -497,7 +497,9 @@ function renderCards() {
     `Deck ${state.deck.length}, discard ${state.discard.length}.`;
   const wrap = document.querySelector("#cards");
   wrap.innerHTML = "";
-  for (const owner of state.players) {
+  const orderedPlayers = [...state.players.slice(state.currentPlayer),
+    ...state.players.slice(0, state.currentPlayer)];
+  for (const owner of orderedPlayers) {
     const hand = document.createElement("section");
     hand.className = "card-hand" + (owner.id === state.currentPlayer ? " current" : "");
     hand.style.borderColor = owner.color;
@@ -1055,7 +1057,11 @@ function resumeOrNewGame() {
     console.warn("Saved game could not be loaded:", error);
     clearSave(localStorage);
   }
-  newGame();
+  state = createGame({ seed: 1, aiCount: 2, randomOrder: true });
+  rng = createRng(1001);
+  render();
+  document.querySelector("#settings-panel").hidden = false;
+  document.querySelector("#new-game").click();
 }
 
 document.querySelector("#export-save").addEventListener("click", () => {
