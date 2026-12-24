@@ -125,7 +125,10 @@ export function chooseReinforcement(state, playerId, rng = null) {
       ? progress.bonus * 2 * config.continentWeight : 0;
     const holdsContinent = progress.owned === progress.total
       ? config.defendContinent + progress.bonus : 0;
-    const score = threat - state.territories[id].armies * 1.5
+    const stackingEnemy = enemies.some(
+      (enemyId) => state.territories[enemyId].armies >= state.territories[id].armies + 4);
+    const stackDefense = state.aiDifficulty === "hard" && stackingEnemy ? 18 : 0;
+    const score = threat - state.territories[id].armies * 1.5 + stackDefense
       + nearContinent + holdsContinent + chokepoint;
     if (score > bestScore) {
       bestScore = score;
@@ -168,11 +171,19 @@ export function chooseAttack(state, playerId, rng = null) {
       const enemyContinentPath = enemyProgress.owned / enemyProgress.total;
       const exposedAfterCapture = enemyNeighbors(state, toId, playerId)
         .filter((id) => id !== fromId).length;
+      const sabotage = enemyProgress.total - enemyProgress.owned <= 1
+        ? enemyProgress.bonus * 6 : 0;
+      const easyTarget = to.armies <= 2 ? 6 : to.armies <= 4 ? 3 : 0;
+      const leaderTerritories = Math.max(
+        ...state.players.map((_, index) => ownedTerritories(state, index).length));
+      const leaderTarget = ownedTerritories(state, to.owner).length === leaderTerritories
+        && to.owner !== playerId ? 4 : 0;
       const strategist = state.aiDifficulty === "hard"
         ? continentPath * progress.bonus * 3
           + enemyContinentPath * enemyProgress.bonus * 2
           - exposedAfterCapture * 0.8
           + (state.players[to.owner].cards.length >= 4 ? 5 : 0)
+          + sabotage * 0.5 + easyTarget * 0.5
         : 0;
       const score = margin * 2 + odds * 14 + strategist
         + (completesContinent ? (12 + progress.bonus) * config.continentWeight : 0)

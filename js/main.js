@@ -334,6 +334,7 @@ function render() {
     svg.append(star);
   }
   const aiTurn = state.players[state.currentPlayer]?.isAI;
+  syncReinforceSlider();
   document.querySelector("#turn-controls").hidden = aiTurn
     || (state.phase !== "attack" && state.phase !== "fortify");
   document.querySelector("#clear-selection").hidden = !selected;
@@ -545,12 +546,12 @@ function onTerritoryClick(id) {
       manualPlace(state, id);
       selected = id;
     } else if (state.phase === "reinforce") {
-      placeReinforcement(state, id, 1);
+      placeReinforcement(state, id, reinforceAmount());
       selected = id;
       log(`${state.players[state.currentPlayer].name} reinforced ${TERRITORIES[id].name}.`);
     } else if (state.reinforcements > 0 && state.territories[id].owner === state.currentPlayer
                && state.phase !== "fortify") {
-      placeReinforcement(state, id, 1);
+      placeReinforcement(state, id, reinforceAmount());
       selected = id;
     } else if (state.phase === "attack") {
       if (selected === id) {
@@ -625,6 +626,34 @@ function maybeShowPrivacy() {
     document.querySelector("#privacy-overlay").hidden = false;
   }
 }
+
+function reinforceAmount() {
+  const slider = document.querySelector("#reinforce-slider");
+  return Math.max(1, Math.min(state.reinforcements, Number(slider?.value ?? 1)));
+}
+function syncReinforceSlider() {
+  const slider = document.querySelector("#reinforce-slider");
+  const label = document.querySelector("#reinforce-amount");
+  const control = document.querySelector("#reinforce-control");
+  if (!slider || !label || !control) return;
+  slider.max = String(Math.max(1, state.reinforcements));
+  if (Number(slider.value) > state.reinforcements) slider.value = slider.max;
+  label.textContent = slider.value;
+  control.hidden = state.reinforcements <= 0
+    || state.players[state.currentPlayer]?.isAI;
+}
+document.querySelector("#reinforce-slider")?.addEventListener("input", syncReinforceSlider);
+document.querySelector("#reinforce-one")?.addEventListener("click", () => {
+  document.querySelector("#reinforce-slider").value = "1"; syncReinforceSlider();
+});
+document.querySelector("#reinforce-half")?.addEventListener("click", () => {
+  document.querySelector("#reinforce-slider").value =
+    String(Math.max(1, Math.ceil(state.reinforcements / 2))); syncReinforceSlider();
+});
+document.querySelector("#reinforce-all")?.addEventListener("click", () => {
+  document.querySelector("#reinforce-slider").value =
+    String(Math.max(1, state.reinforcements)); syncReinforceSlider();
+});
 
 function syncSettings() {
   const playerCount = document.querySelector("#player-count");

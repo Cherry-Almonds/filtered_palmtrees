@@ -17,7 +17,7 @@
 </head>
 <body>
   <header>
-    <h1>Risk Game <span id="build-version">v0.26.6</span></h1>
+    <h1>Risk Game <span id="build-version">v0.27.0</span></h1>
     <p id="status">Loading…</p>
     <ol id="phase-indicator" aria-label="Turn phases">
       <li data-phase="reinforce">Reinforce</li>
@@ -38,6 +38,13 @@
            role="img" aria-label="World map with 42 territories"></svg>
 
       <div id="turn-controls" class="map-controls map-controls-top" aria-label="Turn controls" hidden>
+        <label id="reinforce-control">Reinforce
+          <input id="reinforce-slider" type="range" min="1" max="1" value="1">
+          <span id="reinforce-amount">1</span>
+          <button id="reinforce-one" type="button">1</button>
+          <button id="reinforce-half" type="button">Half</button>
+          <button id="reinforce-all" type="button">All</button>
+        </label>
         <button id="clear-selection" type="button">Cancel selection</button>
         <button id="end-attack" type="button">End attack</button>
         <button id="end-turn" type="button">End turn</button>
