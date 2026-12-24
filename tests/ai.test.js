@@ -93,3 +93,60 @@ test("AI vs AI simulation stays valid and makes progress", () => {
   const owners = new Set(Object.values(state.territories).map((t) => t.owner));
   assert.ok(owners.size >= 1 && owners.size <= 3);
 });
+
+test("AI difficulty is stored and validated", () => {
+  for (const aiDifficulty of ["easy", "normal", "hard"]) {
+    const state = createGame({
+      playerNames: ["Red", "Blue (AI)"], seed: 3, aiCount: 1, aiDifficulty,
+    });
+    assert.equal(state.aiDifficulty, aiDifficulty);
+  }
+  assert.throws(
+    () => createGame({ playerNames: ["Red", "Blue"], seed: 1, aiDifficulty: "impossible" }),
+    /AI difficulty/
+  );
+});
+
+test("hard attacks at a thin margin to complete a continent, easy passes", () => {
+  function scenario(aiDifficulty) {
+    const state = createGame({
+      playerNames: ["Red", "Blue (AI)"], seed: 9, aiCount: 1, aiDifficulty,
+    });
+    for (const territory of Object.values(state.territories)) {
+      territory.owner = 0;
+      territory.armies = 1;
+    }
+    for (const id of ["indonesia", "western-australia", "eastern-australia"]) {
+      state.territories[id].owner = 1;
+      state.territories[id].armies = 1;
+    }
+    state.territories["eastern-australia"].armies = 4;
+    state.territories["new-guinea"].armies = 5;
+    state.phase = "attack";
+    state.capturedThisTurn = false;
+    return state;
+  }
+  const hardChoice = chooseAttack(scenario("hard"), 1);
+  assert.equal(hardChoice?.toId, "new-guinea");
+  assert.equal(chooseAttack(scenario("easy"), 1), null);
+});
+
+test("hard holds a card set for a larger trade value, normal trades", () => {
+  function scenario(aiDifficulty) {
+    const state = createGame({
+      playerNames: ["Red", "Blue (AI)"], seed: 7, aiCount: 1, aiDifficulty,
+    });
+    state.currentPlayer = 1;
+    startTurn(state);
+    const infantry = state.deck.filter((card) => card.type === "infantry").slice(0, 3);
+    for (const card of infantry) {
+      state.deck.splice(state.deck.indexOf(card), 1);
+      state.players[1].cards.push(card);
+    }
+    return state;
+  }
+  const hardActions = runAiTurn(scenario("hard"), createRng(1007));
+  assert.ok(!hardActions.some((action) => action.type === "trade"));
+  const normalActions = runAiTurn(scenario("normal"), createRng(1007));
+  assert.ok(normalActions.some((action) => action.type === "trade"));
+});

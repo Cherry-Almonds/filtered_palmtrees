@@ -44,6 +44,9 @@ export function parseSave(json) {
   for (const player of state.players) {
     if (!Array.isArray(player.cards)) player.cards = [];
   }
+  if (!["easy", "normal", "hard"].includes(state.aiDifficulty)) {
+    state.aiDifficulty = "normal";
+  }
   ensureStats(state);
   validateState(state);
   return {

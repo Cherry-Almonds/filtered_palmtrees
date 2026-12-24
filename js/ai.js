@@ -1,6 +1,7 @@
 import { CONTINENTS, TERRITORIES, territoriesInContinent } from "./map-data.js";
 import {
   attack,
+  cardTradeValue,
   endAttackPhase,
   endTurn,
   findCardSets,
@@ -14,6 +15,37 @@ import {
 // Heuristic AI. It only calls the same engine actions a human uses,
 // so phase, card, and dice rules apply equally. No hidden information:
 // decisions use territory ownership, army counts, and its own cards.
+//
+// Difficulty changes judgment, not dice or rules:
+// - easy: cautious attacks, weak continent focus, random mistakes,
+//   trades cards immediately, poor border defense.
+// - normal: balanced heuristics (original behavior).
+// - hard: continent completion/breaking and eliminations prioritized,
+//   defends claimed continent borders, holds card sets for larger
+//   trade values, attacks at thinner margins for strategic gains,
+//   reinforces threatened continent borders first.
+
+const DIFFICULTY = {
+  easy: {
+    attackMargin: 3, continentWeight: 0.3, breakWeight: 0.3,
+    eliminateWeight: 0.4, mistakeRate: 0.35, holdCardsUntil: 0,
+    defendContinent: 0,
+  },
+  normal: {
+    attackMargin: 1, continentWeight: 1, breakWeight: 1,
+    eliminateWeight: 1, mistakeRate: 0, holdCardsUntil: 0,
+    defendContinent: 4,
+  },
+  hard: {
+    attackMargin: 0, continentWeight: 1.8, breakWeight: 1.8,
+    eliminateWeight: 1.6, mistakeRate: 0, holdCardsUntil: 8,
+    defendContinent: 14,
+  },
+};
+
+export function aiConfig(state) {
+  return DIFFICULTY[state.aiDifficulty] ?? DIFFICULTY.normal;
+}
 
 function enemyNeighbors(state, territoryId, playerId) {
   return TERRITORIES[territoryId].neighbors.filter(
@@ -27,18 +59,26 @@ function continentProgress(state, playerId, continentId) {
   return { owned, total: ids.length, bonus: CONTINENTS[continentId].bonus };
 }
 
-export function chooseReinforcement(state, playerId) {
+export function chooseReinforcement(state, playerId, rng = null) {
   const owned = ownedTerritories(state, playerId);
   const border = owned.filter((id) => enemyNeighbors(state, id, playerId).length > 0);
   const candidates = border.length ? border : owned;
+  const config = aiConfig(state);
+  if (rng && rng() < config.mistakeRate) {
+    return candidates[Math.floor(rng() * candidates.length)];
+  }
   let best = candidates[0];
   let bestScore = -Infinity;
   for (const id of candidates) {
     const enemies = enemyNeighbors(state, id, playerId);
     const threat = enemies.reduce((sum, enemyId) => sum + state.territories[enemyId].armies, 0);
     const progress = continentProgress(state, playerId, TERRITORIES[id].continent);
-    const nearContinent = progress.total - progress.owned <= 2 ? progress.bonus * 2 : 0;
-    const score = threat - state.territories[id].armies * 1.5 + nearContinent;
+    const nearContinent = progress.total - progress.owned <= 2
+      ? progress.bonus * 2 * config.continentWeight : 0;
+    const holdsContinent = progress.owned === progress.total
+      ? config.defendContinent + progress.bonus : 0;
+    const score = threat - state.territories[id].armies * 1.5
+      + nearContinent + holdsContinent;
     if (score > bestScore) {
       bestScore = score;
       best = id;
@@ -47,7 +87,9 @@ export function chooseReinforcement(state, playerId) {
   return best;
 }
 
-export function chooseAttack(state, playerId) {
+export function chooseAttack(state, playerId, rng = null) {
+  const config = aiConfig(state);
+  const options = [];
   let best = null;
   let bestScore = -Infinity;
   for (const fromId of ownedTerritories(state, playerId)) {
@@ -56,23 +98,33 @@ export function chooseAttack(state, playerId) {
     for (const toId of enemyNeighbors(state, fromId, playerId)) {
       const to = state.territories[toId];
       const margin = from.armies - to.armies;
-      // Late game: accept even odds so AI games do not stalemate.
-      const threshold = state.turn > 25 ? 0 : state.capturedThisTurn ? 2 : 1;
-      if (margin < threshold) continue;
       const progress = continentProgress(state, playerId, TERRITORIES[toId].continent);
       const completesContinent = progress.total - progress.owned === 1;
       const enemyProgress = continentProgress(state, to.owner, TERRITORIES[toId].continent);
+      const breaksContinent = enemyProgress.owned === enemyProgress.total;
       const eliminates = ownedTerritories(state, to.owner).length === 1;
+      const strategic = completesContinent || breaksContinent || eliminates;
+      // Late game: accept even odds so AI games do not stalemate.
+      // Hard accepts thinner margins for strategic gains; easy needs
+      // a clear advantage and often passes up continent plays.
+      let threshold = state.turn > 25 ? 0
+        : state.capturedThisTurn ? config.attackMargin + 1 : config.attackMargin;
+      if (strategic && state.aiDifficulty === "hard") threshold = Math.min(threshold, -1);
+      if (margin < threshold) continue;
       const score = margin * 2
-        + (completesContinent ? 12 + progress.bonus : 0)
-        + (enemyProgress.owned === enemyProgress.total ? 8 + enemyProgress.bonus : 0)
-        + (eliminates ? 15 : 0)
+        + (completesContinent ? (12 + progress.bonus) * config.continentWeight : 0)
+        + (breaksContinent ? (8 + enemyProgress.bonus) * config.breakWeight : 0)
+        + (eliminates ? 15 * config.eliminateWeight : 0)
         - to.armies * 0.5;
+      options.push({ fromId, toId, dice: Math.min(3, from.armies - 1), score });
       if (score > bestScore) {
         bestScore = score;
-        best = { fromId, toId, dice: Math.min(3, from.armies - 1) };
+        best = options[options.length - 1];
       }
     }
+  }
+  if (rng && options.length > 1 && rng() < config.mistakeRate) {
+    return options[Math.floor(rng() * options.length)];
   }
   return best;
 }
@@ -102,13 +154,16 @@ export function chooseFortify(state, playerId) {
   return best;
 }
 
-function* tradeAndPlace(state, playerId, name) {
+function* tradeAndPlace(state, playerId, name, rng = null) {
   while (true) {
     const hand = state.players[playerId].cards;
     const [set] = findCardSets(hand);
     const mustTrade = hand.length >= 5
       || (state.phase !== "reinforce" && hand.length >= 6);
-    if (!set || !(mustTrade || state.phase === "reinforce")) break;
+    // Hard holds a set for a larger trade value unless forced.
+    const holdForValue = !mustTrade
+      && cardTradeValue(state.cardTradeCount) < aiConfig(state).holdCardsUntil;
+    if (!set || holdForValue || !(mustTrade || state.phase === "reinforce")) break;
     const result = tradeCards(state, set);
     yield {
       type: "trade",
@@ -117,7 +172,7 @@ function* tradeAndPlace(state, playerId, name) {
     };
   }
   while (state.reinforcements > 0) {
-    const territoryId = chooseReinforcement(state, playerId);
+    const territoryId = chooseReinforcement(state, playerId, rng);
     placeReinforcement(state, territoryId, 1);
     yield {
       type: "reinforce",
@@ -135,16 +190,16 @@ export function* aiTurnSteps(state, rng, { maxAttacks = 30 } = {}) {
   if (state.phase === "gameOver") return;
 
   if (state.phase === "reinforce") {
-    yield* tradeAndPlace(state, playerId, name);
+    yield* tradeAndPlace(state, playerId, name, rng);
   }
 
   if (state.phase === "attack") {
     let attacks = 0;
     while (attacks < maxAttacks && state.phase === "attack") {
       if (state.players[playerId].cards.length >= 6) {
-        yield* tradeAndPlace(state, playerId, name);
+        yield* tradeAndPlace(state, playerId, name, rng);
       }
-      const choice = chooseAttack(state, playerId);
+      const choice = chooseAttack(state, playerId, rng);
       if (!choice) break;
       const defenderName = state.players[state.territories[choice.toId].owner].name;
       const result = attack(state, choice.fromId, choice.toId, choice.dice, rng);
@@ -170,7 +225,8 @@ export function* aiTurnSteps(state, rng, { maxAttacks = 30 } = {}) {
 
   if (state.phase === "fortify") {
     if (!state.fortifiedThisTurn) {
-      const move = chooseFortify(state, playerId);
+      const skipFortify = rng && rng() < aiConfig(state).mistakeRate;
+      const move = skipFortify ? null : chooseFortify(state, playerId);
       if (move && move.count >= 1) {
         fortify(state, move.fromId, move.toId, move.count);
         yield {

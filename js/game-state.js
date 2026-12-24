@@ -8,7 +8,12 @@ export const SAVE_VERSION = 1;
 
 // Automatic setup for v1: deal territories, 1 army each, then
 // distribute each player's remaining armies randomly (seeded).
-export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, aiCount = 0 } = {}) {
+export const AI_DIFFICULTIES = ["easy", "normal", "hard"];
+
+export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, aiCount = 0, aiDifficulty = "normal" } = {}) {
+  if (!AI_DIFFICULTIES.includes(aiDifficulty)) {
+    throw new Error(`AI difficulty must be one of: ${AI_DIFFICULTIES.join(", ")}.`);
+  }
   if (playerNames.length < 2 || playerNames.length > 6) {
     throw new Error("Risk needs 2 to 6 players.");
   }
@@ -45,6 +50,7 @@ export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, a
   return {
     version: SAVE_VERSION,
     seed,
+    aiDifficulty,
     phase: "reinforce",
     currentPlayer: 0,
     players,

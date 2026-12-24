@@ -362,7 +362,8 @@ function newGame() {
     .slice(0, count)
     .map((name, index) => (index >= count - aiCount ? `${name} (AI)` : name));
   winDismissed = false;
-  state = createGame({ playerNames: names, seed, aiCount });
+  const aiDifficulty = document.querySelector("#ai-difficulty").value;
+  state = createGame({ playerNames: names, seed, aiCount, aiDifficulty });
   rng = createRng(seed + 1000);
   selected = null;
   startTurn(state);
