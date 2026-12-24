@@ -884,7 +884,28 @@ document.querySelector("#confirm-ok").addEventListener("click", () => {
 document.querySelector("#privacy-ready").addEventListener("click", () => {
   document.querySelector("#privacy-overlay").hidden = true;
 });
-document.querySelector("#new-game").addEventListener("click", newGame);
+document.querySelector("#new-game").addEventListener("click", () => {
+  syncSettings();
+  const players = Number(document.querySelector("#player-count").value);
+  const ai = Number(document.querySelector("#ai-count").value);
+  const map = document.querySelector("#map-id").selectedOptions[0].textContent;
+  const setup = document.querySelector("#setup-mode").selectedOptions[0].textContent;
+  const mode = document.querySelector("#game-mode").selectedOptions[0].textContent;
+  const team = document.querySelector("#team-mode").selectedOptions[0].textContent;
+  document.querySelector("#new-game-summary").textContent =
+    `Start new game? ${players} players, ${ai} AI` +
+    `${ai === players ? " (all bots, starts immediately)" : ""}, ` +
+    `${map}, ${setup}, ${mode}, team: ${team}. ` +
+    "Current game will be replaced.";
+  document.querySelector("#new-game-confirm").hidden = false;
+});
+document.querySelector("#confirm-new-game").addEventListener("click", () => {
+  document.querySelector("#new-game-confirm").hidden = true;
+  newGame();
+});
+document.querySelector("#cancel-new-game").addEventListener("click", () => {
+  document.querySelector("#new-game-confirm").hidden = true;
+});
 document.querySelector("#stop-ai").addEventListener("click", () => {
   aiGeneration += 1;
   aiRunning = false;

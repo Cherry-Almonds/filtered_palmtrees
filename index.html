@@ -17,7 +17,7 @@
 </head>
 <body>
   <header>
-    <h1>Risk Game <span id="build-version">v0.27.0</span></h1>
+    <h1>Risk Game <span id="build-version">v0.27.1</span></h1>
     <p id="status">Loading…</p>
     <ol id="phase-indicator" aria-label="Turn phases">
       <li data-phase="reinforce">Reinforce</li>
@@ -280,6 +280,11 @@
         </label>
         <button id="update-app" type="button" hidden>Update available — reload</button>
         <button id="new-game" type="button">New game</button>
+        <div id="new-game-confirm" hidden>
+          <p id="new-game-summary"></p>
+          <button id="confirm-new-game" type="button">Start game</button>
+          <button id="cancel-new-game" type="button">Cancel</button>
+        </div>
         <button id="stop-ai" type="button">Stop AI / clear saved game</button>
         <button id="resume-ai" type="button">Resume AI</button>
         <button id="export-save" type="button">Export save</button>
