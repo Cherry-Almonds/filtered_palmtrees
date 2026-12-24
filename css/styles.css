@@ -407,18 +407,6 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 
 .territory.ally-territory { stroke: #82e0aa; stroke-width: 3.5; stroke-dasharray: 6 4; }
 
-#region-legend {
-  position: absolute; left: 0.6rem; top: 3.2rem; z-index: 5;
-  background: rgba(13,27,42,0.92); border: 2px solid #f9e79f;
-  border-radius: 0.8rem; padding: 0.4rem 0.55rem; font-size: 0.72rem;
-}
-#region-legend h2 { margin: 0 0 0.35rem; font-size: 0.9rem; color: #f9e79f; }
-#region-legend p { margin: 0.18rem 0; }
-.legend-swatch {
-  display: inline-block; width: 0.85rem; height: 0.85rem;
-  border: 2px solid #fff; border-radius: 3px; margin-right: 0.4rem;
-  vertical-align: -0.12rem;
-}
 
 /* US regions: slim dark separation between states, thick colored
    region outline on top so bonus groups are identifiable. */
@@ -427,3 +415,11 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
   stroke-width: 6; opacity: 1;
   filter: drop-shadow(0 0 3px rgba(0,0,0,0.9));
 }
+
+/* Clean US map: crisp white state separation, colored region outline,
+   no blur or glow. Region bonus is in territory title/Players panel. */
+.continent-border.us-region {
+  stroke-width: 4.5; opacity: 1; filter: none;
+  stroke-linejoin: round; stroke-linecap: round;
+}
+.territory { stroke: #ffffff; stroke-width: 1.6; }

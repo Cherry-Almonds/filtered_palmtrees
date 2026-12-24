@@ -321,7 +321,6 @@ function render() {
   document.querySelector("#end-turn").hidden = state.phase !== "fortify";
   document.querySelector("#end-attack").disabled = aiTurn || state.phase !== "attack";
   document.querySelector("#end-turn").disabled = aiTurn || state.phase !== "fortify";
-  renderRegionLegend();
   renderAttackSession();
   renderPlayers();
   renderCards();
@@ -575,18 +574,6 @@ function onTerritoryClick(id) {
   }
   render();
   maybeRunAi();
-}
-
-function renderRegionLegend() {
-  const legend = document.querySelector("#region-legend");
-  if (!legend) return;
-  if (state.mapId !== "us") { legend.hidden = true; return; }
-  legend.hidden = false;
-  legend.innerHTML = "<h2>Region bonuses</h2>" + Object.entries(CONTINENTS)
-    .map(([id, region]) =>
-      `<p><span class="legend-swatch" style="background:${US_REGION_COLORS[id]}"></span>` +
-      `${region.name}: +${region.bonus}</p>`)
-    .join("");
 }
 
 function renderAttackSession() {
