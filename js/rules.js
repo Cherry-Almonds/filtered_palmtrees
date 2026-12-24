@@ -103,6 +103,8 @@ export function validateAttack(state, fromId, toId, diceCount, defenderDiceChoic
   if (!from || !to) throw new Error("Unknown territory.");
   if (from.owner !== state.currentPlayer) throw new Error("Attack from your own territory.");
   if (to.owner === state.currentPlayer) throw new Error("You cannot attack your own territory.");
+  if (to.owner === -2) throw new Error("Blizzard territory cannot be attacked.");
+  if (isTeammate(state, from.owner, to.owner)) throw new Error("You cannot attack a teammate.");
   if (!TERRITORIES[fromId].neighbors.includes(toId)) throw new Error("Those territories do not border each other.");
   if (from.armies < 2) throw new Error("Attacking territory needs at least 2 armies.");
   const maxDice = Math.min(3, from.armies - 1);
