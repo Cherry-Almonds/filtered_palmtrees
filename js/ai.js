@@ -239,6 +239,8 @@ export function* aiTurnSteps(state, rng, { maxAttacks = 30 } = {}) {
         fromId: choice.fromId, toId: choice.toId,
         attackerRolls: result.attackerRolls,
         defenderRolls: result.defenderRolls,
+        attackerLosses: result.attackerLosses,
+        defenderLosses: result.defenderLosses,
         captured: result.captured,
         message: `${name} attacked ${TERRITORIES[choice.toId].name} (${defenderName}) ` +
           `from ${TERRITORIES[choice.fromId].name}: ` +

@@ -57,3 +57,14 @@ test("human clicks cannot act for AI during manual draft", () => {
   assert.match(main, /state\.players\[state\.currentPlayer\]\?\.isAI/);
   assert.match(main, /Hold the lock for the whole AI sequence/);
 });
+
+test("attack dialog has attacker/defender sides and hidden controls stay hidden", () => {
+  const html = readFileSync(join(root, "index.html"), "utf8");
+  assert.match(html, /confirm-attacker-territory/);
+  assert.match(html, /confirm-defender-territory/);
+  assert.match(html, /id="confirm-some" type="button" hidden/);
+  const css = readFileSync(join(root, "css/styles.css"), "utf8");
+  assert.match(css, /\[hidden\] \{ display: none !important; \}/);
+  const main = readFileSync(join(root, "js/main.js"), "utf8");
+  assert.match(main, /Safety net: whenever it becomes an AI player's decision/);
+});

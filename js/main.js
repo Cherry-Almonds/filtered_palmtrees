@@ -18,6 +18,7 @@ let selected = null;
 let aiRunning = false;
 let winDismissed = false;
 let pendingConfirm = null;
+let aiScheduled = false;
 
 function log(message) {
   state.log.push(message);
@@ -70,9 +71,12 @@ function showBattle(fromId, toId, result) {
     result.attackerRolls.map((roll) => DICE_FACES[roll]).join(" ");
   document.querySelector("#battle-defender-dice").textContent =
     result.defenderRolls.map((roll) => DICE_FACES[roll]).join(" ");
-  document.querySelector("#battle-result").textContent = result.captured
+  const losses = result.attackerLosses !== undefined
+    ? ` Attacker lost ${result.attackerLosses}, defender lost ${result.defenderLosses}.`
+    : "";
+  document.querySelector("#battle-result").textContent = (result.captured
     ? `Captured ${TERRITORIES[toId].name}!`
-    : "Territory held.";
+    : "Territory held.") + losses;
   overlay.hidden = false;
   playTone(result.captured ? 660 : 330, result.captured ? 0.22 : 0.12);
   clearTimeout(battleTimer);
@@ -245,6 +249,17 @@ function render() {
   renderPlayers();
   renderCards();
   renderLog();
+  // Safety net: whenever it becomes an AI player's decision (manual
+  // draft, capital draft, or turn), schedule the AI to act. This
+  // covers every path that changes the current player.
+  if (!aiRunning && !aiScheduled && state.phase !== "gameOver"
+      && state.players[state.currentPlayer]?.isAI) {
+    aiScheduled = true;
+    setTimeout(() => {
+      aiScheduled = false;
+      maybeRunAi();
+    }, 60);
+  }
 }
 
 function continentsHeld(playerId) {
@@ -354,7 +369,7 @@ function renderCards() {
 
 function describe(id) {
   const territory = TERRITORIES[id];
-  const owner = state.players[state.territories[id].owner];
+  const owner = state.players[state.territories[id].owner] ?? { name: "Unclaimed" };
   const capitalOwner = Object.entries(state.capitals ?? {})
     .find(([, territoryId]) => territoryId === id);
   const exposure = state.phase === "capital-draft"
@@ -373,8 +388,27 @@ function openConfirm(config) {
   pendingConfirm = config;
   document.querySelector("#confirm-title").textContent = config.title;
   document.querySelector("#confirm-text").textContent = config.text;
-  document.querySelector("#confirm-attacker-row").hidden = !config.attackerDice;
-  document.querySelector("#confirm-defender-row").hidden = !config.defenderDice;
+  document.querySelector("#confirm-battle").hidden = config.kind !== "attack";
+  if (config.kind === "attack") {
+    const attacker = state.players[state.territories[config.from].owner];
+    const defender = state.players[state.territories[config.to].owner];
+    document.querySelector("#confirm-attacker-territory").textContent =
+      `${TERRITORIES[config.from].name} — ${attacker.name}`;
+    document.querySelector("#confirm-attacker-units").textContent =
+      `${state.territories[config.from].armies} units in territory`;
+    document.querySelector("#confirm-defender-territory").textContent =
+      `${TERRITORIES[config.to].name} — ${defender.name}`;
+    document.querySelector("#confirm-defender-units").textContent =
+      `${state.territories[config.to].armies} units in territory`;
+    // Defender dice selector only when a human defends (hotseat).
+    // An AI defender always rolls the maximum, shown as text.
+    document.querySelector("#confirm-defender-row").hidden = defender.isAI;
+    const auto = document.querySelector("#confirm-defender-auto");
+    auto.hidden = !defender.isAI;
+    auto.textContent = defender.isAI
+      ? `AI defender rolls ${Math.min(2, state.territories[config.to].armies)} dice (maximum).`
+      : "";
+  }
   document.querySelector("#confirm-count-row").hidden = !config.count;
   document.querySelector("#confirm-some").hidden = !config.count;
   document.querySelector("#confirm-all").hidden = !config.count;
@@ -427,11 +461,10 @@ function onTerritoryClick(id) {
         const defender = state.players[state.territories[id].owner];
         openConfirm({
           kind: "attack", from, to: id,
-          title: `Attack ${TERRITORIES[id].name}?`,
-          text: `${TERRITORIES[from].name} (${state.territories[from].armies} armies) ` +
-            `attacks ${TERRITORIES[id].name} (${defender.name}, ` +
-            `${state.territories[id].armies} armies).` +
-            (defender.isAI ? " AI defender rolls maximum dice." : " Defender chooses dice."),
+          title: "Confirm attack",
+          text: "Highest dice are compared first, then the next pair. " +
+            "Ties go to the defender. If the defending units are depleted, " +
+            "you will choose how many units move in after the roll.",
           attackerDice: true,
           defenderDice: !defender.isAI,
         });

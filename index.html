@@ -80,31 +80,45 @@
       </div>
 
       <div id="confirm-popup" class="popup" hidden role="dialog" aria-label="Confirm move">
-        <div class="popup-card">
+        <div class="popup-card confirm-card">
           <h2 id="confirm-title">Confirm</h2>
           <p id="confirm-text"></p>
-          <label id="confirm-attacker-row">
-            Attacker dice
-            <select id="confirm-attacker-dice">
-              <option value="1">1</option>
-              <option value="2">2</option>
-              <option value="3" selected>3 (max)</option>
-            </select>
-          </label>
-          <label id="confirm-defender-row">
-            Defender dice
-            <select id="confirm-defender-dice">
-              <option value="1">1</option>
-              <option value="2" selected>2 (max)</option>
-            </select>
-          </label>
-          <label id="confirm-count-row">
+          <div id="confirm-battle" class="confirm-battle" hidden>
+            <section class="battle-side attacker-side">
+              <h3>Attacker</h3>
+              <p id="confirm-attacker-territory"></p>
+              <p id="confirm-attacker-units"></p>
+              <label>
+                Dice to roll
+                <select id="confirm-attacker-dice">
+                  <option value="1">1 die</option>
+                  <option value="2">2 dice</option>
+                  <option value="3" selected>3 dice (max)</option>
+                </select>
+              </label>
+            </section>
+            <div class="battle-vs">vs</div>
+            <section class="battle-side defender-side">
+              <h3>Defender</h3>
+              <p id="confirm-defender-territory"></p>
+              <p id="confirm-defender-units"></p>
+              <label id="confirm-defender-row">
+                Dice to roll
+                <select id="confirm-defender-dice">
+                  <option value="1">1 die</option>
+                  <option value="2" selected>2 dice (max)</option>
+                </select>
+              </label>
+              <p id="confirm-defender-auto" class="hint"></p>
+            </section>
+          </div>
+          <label id="confirm-count-row" hidden>
             Armies to move
             <input id="confirm-count" type="number" min="1" value="1">
           </label>
           <div class="confirm-actions">
-            <button id="confirm-some" type="button">Some</button>
-            <button id="confirm-all" type="button">All but one</button>
+            <button id="confirm-some" type="button" hidden>Move some</button>
+            <button id="confirm-all" type="button" hidden>Move all but one</button>
             <button id="confirm-ok" type="button">Confirm</button>
             <button id="confirm-cancel" type="button">Cancel</button>
           </div>
