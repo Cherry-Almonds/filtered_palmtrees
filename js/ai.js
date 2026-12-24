@@ -127,7 +127,7 @@ export function chooseReinforcement(state, playerId, rng = null) {
       ? config.defendContinent + progress.bonus : 0;
     const stackingEnemy = enemies.some(
       (enemyId) => state.territories[enemyId].armies >= state.territories[id].armies + 4);
-    const stackDefense = state.aiDifficulty === "hard" && stackingEnemy ? 18 : 0;
+    const stackDefense = state.aiDifficulty === "hard" && stackingEnemy ? 40 : 0;
     const score = threat - state.territories[id].armies * 1.5 + stackDefense
       + nearContinent + holdsContinent + chokepoint;
     if (score > bestScore) {
