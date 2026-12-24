@@ -8,9 +8,12 @@ export const SAVE_VERSION = 1;
 
 // Automatic setup for v1: deal territories, 1 army each, then
 // distribute each player's remaining armies randomly (seeded).
-export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1 } = {}) {
+export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1, aiCount = 0 } = {}) {
   if (playerNames.length < 2 || playerNames.length > 6) {
     throw new Error("Risk needs 2 to 6 players.");
+  }
+  if (!Number.isInteger(aiCount) || aiCount < 0 || aiCount > playerNames.length) {
+    throw new Error("AI count must be between 0 and the number of players.");
   }
   const rng = createRng(seed);
   const players = playerNames.map((name, id) => ({
@@ -19,6 +22,8 @@ export function createGame({ playerNames = ["Red", "Blue", "Green"], seed = 1 } 
     color: PLAYER_COLORS[id],
     cards: [],
     alive: true,
+    // The last aiCount players are AI-controlled.
+    isAI: id >= playerNames.length - aiCount,
   }));
 
   const dealt = shuffle(TERRITORY_IDS, rng);

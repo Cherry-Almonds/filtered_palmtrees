@@ -116,14 +116,22 @@ fortify UI (once per turn, connected path only), phase enforcement,
 cards (44-card deck, earn on capture, escalating trades 4/6/8/10/12/15
 then +5, territory bonus +2, forced trade at 5, elimination card
 transfer with forced trade at 6+), autosave/resume with RNG state
-plus export/import save files, turn log, offline PWA.
+plus export/import save files, heuristic AI opponents for solo play
+(card trades, border reinforcement, favorable attacks, continent
+pressure, fortify to front), turn log, offline PWA.
 
 Next milestones:
 1. Mobile map usability: names, larger touch targets, legal highlights,
-   defender dice choice, capture move-in choice.
+   defender dice choice.
 2. Win screen and elimination polish.
-3. AI player: heuristics first, then difficulty levels, AI-vs-AI sims.
+3. AI difficulty levels and stronger heuristics.
 4. Prettier territory shapes instead of node circles.
+
+Deferred polish (known issue): fortify executes immediately on the
+second click with the count in the box (default 1). Planned branch
+`feature/move-confirmation`: confirm panel with some/all-but-1 choice
+and cancel, plus capture move-in choice. Deferred until the project
+is more complete, by decision on 2026-12-23.
 
 ## Rules variant (v1)
 
@@ -150,4 +158,6 @@ elimination card transfer
 - [ ] Eliminating a player transfers their cards.
 - [ ] Close and reopen the app mid-turn; the game resumes as left.
 - [ ] Export a save, start a new game, import the save; state restores.
+- [ ] Start a game with AI opponents; AI turns run automatically.
+- [ ] Human input during an AI turn does not change the game.
 - [ ] Same seed produces the same initial deal.

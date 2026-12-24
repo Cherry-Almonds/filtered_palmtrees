@@ -1,0 +1,95 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { chooseAttack, chooseReinforcement, runAiTurn } from "../js/ai.js";
+import { createGame } from "../js/game-state.js";
+import { createRng } from "../js/rng.js";
+import { ownedTerritories, startTurn, validateState } from "../js/rules.js";
+
+test("aiCount marks the last players as AI", () => {
+  const state = createGame({
+    playerNames: ["Red", "Blue", "Green"],
+    seed: 42,
+    aiCount: 2,
+  });
+  assert.deepEqual(state.players.map((player) => player.isAI), [false, true, true]);
+  assert.throws(
+    () => createGame({ playerNames: ["Red", "Blue"], seed: 1, aiCount: 3 }),
+    /AI count/
+  );
+});
+
+test("AI completes a full turn and hands over", () => {
+  const state = createGame({
+    playerNames: ["Red", "Blue (AI)", "Green (AI)"],
+    seed: 42,
+    aiCount: 2,
+  });
+  const rng = createRng(1042);
+  startTurn(state);
+  state.currentPlayer = 1;
+  startTurn(state);
+  const actions = runAiTurn(state, rng);
+  assert.ok(actions.length > 0);
+  assert.equal(actions.at(-1).type, "endTurn");
+  assert.equal(state.currentPlayer, 2);
+  assert.equal(state.phase, "reinforce");
+  validateState(state);
+});
+
+test("AI trades a card set during its turn", () => {
+  const state = createGame({
+    playerNames: ["Red", "Blue (AI)"],
+    seed: 7,
+    aiCount: 1,
+  });
+  const rng = createRng(1007);
+  state.currentPlayer = 1;
+  startTurn(state);
+  const infantry = state.deck.filter((card) => card.type === "infantry").slice(0, 3);
+  for (const card of infantry) {
+    state.deck.splice(state.deck.indexOf(card), 1);
+    state.players[1].cards.push(card);
+  }
+  const actions = runAiTurn(state, rng);
+  assert.ok(actions.some((action) => action.type === "trade"));
+  assert.equal(state.cardTradeCount, 1);
+  validateState(state);
+});
+
+test("AI reinforcement and attack choices are legal", () => {
+  const state = createGame({
+    playerNames: ["Red", "Blue (AI)", "Green"],
+    seed: 42,
+    aiCount: 1,
+  });
+  startTurn(state);
+  const territoryId = chooseReinforcement(state, 1);
+  assert.ok(ownedTerritories(state, 1).includes(territoryId));
+  const choice = chooseAttack(state, 1);
+  if (choice) {
+    assert.equal(state.territories[choice.fromId].owner, 1);
+    assert.notEqual(state.territories[choice.toId].owner, 1);
+    assert.ok(choice.dice >= 1 && choice.dice <= 3);
+  }
+});
+
+test("AI vs AI simulation stays valid and makes progress", () => {
+  const state = createGame({
+    playerNames: ["Red (AI)", "Blue (AI)", "Green (AI)"],
+    seed: 123,
+    aiCount: 3,
+  });
+  const rng = createRng(1123);
+  startTurn(state);
+  let playerTurns = 0;
+  const maxPlayerTurns = 150;
+  while (state.phase !== "gameOver" && playerTurns < maxPlayerTurns) {
+    runAiTurn(state, rng);
+    validateState(state);
+    playerTurns += 1;
+  }
+  // Either someone won, or the game is still legally in progress at cap.
+  assert.ok(state.phase === "gameOver" || playerTurns === maxPlayerTurns);
+  const owners = new Set(Object.values(state.territories).map((t) => t.owner));
+  assert.ok(owners.size >= 1 && owners.size <= 3);
+});

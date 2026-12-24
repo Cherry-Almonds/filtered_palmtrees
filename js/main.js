@@ -3,6 +3,7 @@ import { createGame } from "./game-state.js";
 import { attack, cardTradeValue, endAttackPhase, endTurn, fortify, placeReinforcement, startTurn, tradeCards, validateState } from "./rules.js";
 import { cardLabel } from "./cards.js";
 import { clearSave, loadFromStorage, parseSave, saveToStorage, serializeSave } from "./save.js";
+import { aiTurnSteps } from "./ai.js";
 import { createRng } from "./rng.js";
 
 const svg = document.querySelector("#map");
@@ -13,6 +14,7 @@ const logEl = document.querySelector("#log");
 let state;
 let rng;
 let selected = null;
+let aiRunning = false;
 
 function log(message) {
   state.log.push(message);
@@ -129,6 +131,10 @@ function describe(id) {
 }
 
 function onTerritoryClick(id) {
+  if (aiRunning) {
+    describe(id);
+    return;
+  }
   try {
     if (state.phase === "reinforce") {
       placeReinforcement(state, id, 1);
@@ -178,15 +184,45 @@ function onTerritoryClick(id) {
 }
 
 function newGame() {
+  if (aiRunning) return;
   const count = Number(document.querySelector("#player-count").value);
+  const aiCount = Math.min(
+    Number(document.querySelector("#ai-count").value),
+    count - 1
+  );
   const seed = Number(document.querySelector("#seed").value || 1);
-  const names = ["Red", "Blue", "Green", "Yellow", "Purple", "Orange"].slice(0, count);
-  state = createGame({ playerNames: names, seed });
+  const names = ["Red", "Blue", "Green", "Yellow", "Purple", "Orange"]
+    .slice(0, count)
+    .map((name, index) => (index >= count - aiCount ? `${name} (AI)` : name));
+  state = createGame({ playerNames: names, seed, aiCount });
   rng = createRng(seed + 1000);
   selected = null;
   startTurn(state);
   selectedEl.textContent = "Click a territory.";
   render();
+  maybeRunAi();
+}
+
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function maybeRunAi() {
+  if (aiRunning) return;
+  while (state.phase !== "gameOver" && state.players[state.currentPlayer].isAI) {
+    aiRunning = true;
+    try {
+      for (const action of aiTurnSteps(state, rng)) {
+        log(action.message);
+        render();
+        await delay(action.type === "attack" ? 550 : action.type === "reinforce" ? 90 : 300);
+      }
+    } catch (error) {
+      selectedEl.textContent = `AI error: ${error.message}`;
+      break;
+    } finally {
+      aiRunning = false;
+    }
+    render();
+  }
 }
 
 document.querySelector("#new-game").addEventListener("click", newGame);
@@ -229,6 +265,7 @@ document.querySelector("#end-turn").addEventListener("click", () => {
     selectedEl.textContent = error.message;
   }
   render();
+  maybeRunAi();
 });
 
 function resumeOrNewGame() {
@@ -241,6 +278,7 @@ function resumeOrNewGame() {
       selectedEl.textContent = "Resumed saved game. Click a territory.";
       log(`Resumed saved game (turn ${state.turn}, ${state.phase} phase).`);
       render();
+      maybeRunAi();
       return;
     }
   } catch (error) {
@@ -275,6 +313,7 @@ document.querySelector("#import-save").addEventListener("change", async (event) 
   }
   event.target.value = "";
   render();
+  maybeRunAi();
 });
 
 resumeOrNewGame();
