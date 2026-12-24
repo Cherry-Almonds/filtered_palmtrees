@@ -7,7 +7,7 @@ export const CARD_TYPES = ["infantry", "cavalry", "artillery", "wild"];
 // (14 infantry / 14 cavalry / 14 artillery), plus 2 wilds.
 export function createDeck(rng) {
   const types = ["infantry", "cavalry", "artillery"];
-  const deck = TERRITORY_IDS.map((territoryId, index) => ({
+  const deck = TERRITORY_IDS.slice(0, 42).map((territoryId, index) => ({
     id: `card-${territoryId}`,
     territoryId,
     type: types[index % 3],
