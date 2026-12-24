@@ -15,6 +15,7 @@ let state;
 let rng;
 let selected = null;
 let aiRunning = false;
+let winDismissed = false;
 
 function log(message) {
   state.log.push(message);
@@ -144,7 +145,7 @@ function renderPlayers() {
   }
 
   const winPanel = document.querySelector("#win-panel");
-  if (state.phase === "gameOver" && state.winner !== null) {
+  if (state.phase === "gameOver" && state.winner !== null && !winDismissed) {
     const winner = state.players[state.winner];
     const stats = state.stats?.[state.winner] ?? {};
     document.querySelector("#win-title").textContent = `${winner.name} wins`;
@@ -162,27 +163,41 @@ function renderPlayers() {
 function renderCards() {
   const player = state.players[state.currentPlayer];
   const info = document.querySelector("#card-info");
-  const counts = state.players
-    .map((p) => `${p.name}: ${p.cards.length}`)
-    .join(" · ");
   info.textContent =
-    `${player.name}'s cards. Next set trades for ` +
-    `${cardTradeValue(state.cardTradeCount)} armies. Deck ${state.deck.length}, ` +
-    `discard ${state.discard.length}. Hands — ${counts}.`;
+    `${player.name} to trade. Next set: ${cardTradeValue(state.cardTradeCount)} armies. ` +
+    `Deck ${state.deck.length}, discard ${state.discard.length}.`;
   const wrap = document.querySelector("#cards");
   wrap.innerHTML = "";
-  if (player.cards.length === 0) {
-    wrap.textContent = "No cards yet. Capture a territory to earn one.";
-    return;
-  }
-  for (const card of player.cards) {
-    const label = document.createElement("label");
-    const box = document.createElement("input");
-    box.type = "checkbox";
-    box.value = card.id;
-    box.className = "card-choice";
-    label.append(box, ` ${cardLabel(card, card.territoryId ? TERRITORIES[card.territoryId].name : "")}`);
-    wrap.append(label);
+  for (const owner of state.players) {
+    const hand = document.createElement("section");
+    hand.className = "card-hand" + (owner.id === state.currentPlayer ? " current" : "");
+    const heading = document.createElement("h3");
+    heading.textContent = `${owner.name} (${owner.cards.length})`;
+    hand.append(heading);
+    if (owner.cards.length === 0) {
+      const empty = document.createElement("span");
+      empty.className = "card-chip";
+      empty.textContent = "No cards";
+      hand.append(empty);
+    }
+    for (const card of owner.cards) {
+      const label = cardLabel(card, card.territoryId ? TERRITORIES[card.territoryId].name : "");
+      if (owner.id === state.currentPlayer && !owner.isAI) {
+        const labelEl = document.createElement("label");
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.value = card.id;
+        box.className = "card-choice";
+        labelEl.append(box, ` ${label}`);
+        hand.append(labelEl);
+      } else {
+        const chip = document.createElement("span");
+        chip.className = "card-chip";
+        chip.textContent = label;
+        hand.append(chip);
+      }
+    }
+    wrap.append(hand);
   }
 }
 
@@ -259,6 +274,7 @@ function newGame() {
   const names = ["Red", "Blue", "Green", "Yellow", "Purple", "Orange"]
     .slice(0, count)
     .map((name, index) => (index >= count - aiCount ? `${name} (AI)` : name));
+  winDismissed = false;
   state = createGame({ playerNames: names, seed, aiCount });
   rng = createRng(seed + 1000);
   selected = null;
@@ -292,6 +308,10 @@ async function maybeRunAi() {
 
 document.querySelector("#new-game").addEventListener("click", newGame);
 document.querySelector("#play-again").addEventListener("click", newGame);
+document.querySelector("#dismiss-win").addEventListener("click", () => {
+  winDismissed = true;
+  render();
+});
 document.querySelector("#dismiss-elimination").addEventListener("click", () => {
   state.lastElimination = null;
   render();
@@ -385,6 +405,114 @@ document.querySelector("#import-save").addEventListener("change", async (event) 
   render();
   maybeRunAi();
 });
+
+// --- Layout: popups, collapsible panels, map zoom/pan ---
+function togglePanel(selector, buttonSelector) {
+  const panel = document.querySelector(selector);
+  panel.hidden = !panel.hidden;
+  if (buttonSelector) {
+    document.querySelector(buttonSelector)
+      .setAttribute("aria-expanded", String(!panel.hidden));
+  }
+}
+document.querySelector("#toggle-players").addEventListener("click", () => {
+  togglePanel("#players-popup");
+});
+document.querySelector("#close-players").addEventListener("click", () => {
+  document.querySelector("#players-popup").hidden = true;
+});
+document.querySelector("#players-popup").addEventListener("click", (event) => {
+  if (event.target.id === "players-popup") event.target.hidden = true;
+});
+document.querySelector("#toggle-settings").addEventListener("click", () => {
+  togglePanel("#settings-panel", "#toggle-settings");
+});
+document.querySelector("#toggle-log").addEventListener("click", () => {
+  togglePanel("#log-panel", "#toggle-log");
+});
+
+const MAP_W = 1000;
+const MAP_H = 620;
+let view = { x: 0, y: 0, w: MAP_W, h: MAP_H };
+function applyView() {
+  view.w = Math.min(MAP_W, Math.max(180, view.w));
+  view.h = view.w * MAP_H / MAP_W;
+  view.x = Math.min(MAP_W - view.w, Math.max(0, view.x));
+  view.y = Math.min(MAP_H - view.h, Math.max(0, view.y));
+  svg.setAttribute("viewBox", `${view.x} ${view.y} ${view.w} ${view.h}`);
+}
+function zoomBy(factor, centerX = view.x + view.w / 2, centerY = view.y + view.h / 2) {
+  const newW = Math.min(MAP_W, Math.max(180, view.w * factor));
+  const scale = newW / view.w;
+  view.x = centerX - (centerX - view.x) * scale;
+  view.y = centerY - (centerY - view.y) * scale;
+  view.w = newW;
+  applyView();
+}
+document.querySelector("#zoom-in").addEventListener("click", () => zoomBy(0.75));
+document.querySelector("#zoom-out").addEventListener("click", () => zoomBy(1.33));
+document.querySelector("#zoom-reset").addEventListener("click", () => {
+  view = { x: 0, y: 0, w: MAP_W, h: MAP_H };
+  applyView();
+});
+svg.addEventListener("wheel", (event) => {
+  event.preventDefault();
+  const rect = svg.getBoundingClientRect();
+  const centerX = view.x + (event.clientX - rect.left) / rect.width * view.w;
+  const centerY = view.y + (event.clientY - rect.top) / rect.height * view.h;
+  zoomBy(event.deltaY < 0 ? 0.85 : 1.18, centerX, centerY);
+}, { passive: false });
+
+const pointers = new Map();
+let panStart = null;
+let pinchDistance = null;
+let suppressClick = false;
+svg.addEventListener("pointerdown", (event) => {
+  pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  panStart = { x: event.clientX, y: event.clientY, viewX: view.x, viewY: view.y };
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    pinchDistance = Math.hypot(a.x - b.x, a.y - b.y);
+  }
+});
+svg.addEventListener("pointermove", (event) => {
+  if (!pointers.has(event.pointerId) || !panStart) return;
+  pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  const rect = svg.getBoundingClientRect();
+  if (pointers.size === 2 && pinchDistance) {
+    const [a, b] = [...pointers.values()];
+    const distance = Math.hypot(a.x - b.x, a.y - b.y);
+    if (distance > 0) zoomBy(pinchDistance / distance);
+    pinchDistance = distance;
+    suppressClick = true;
+    return;
+  }
+  const dx = event.clientX - panStart.x;
+  const dy = event.clientY - panStart.y;
+  if (Math.hypot(dx, dy) > 5) {
+    suppressClick = true;
+    view.x = panStart.viewX - dx / rect.width * view.w;
+    view.y = panStart.viewY - dy / rect.height * view.h;
+    applyView();
+  }
+});
+function endPointer(event) {
+  pointers.delete(event.pointerId);
+  if (pointers.size === 0) {
+    panStart = null;
+    pinchDistance = null;
+    setTimeout(() => { suppressClick = false; }, 0);
+  }
+}
+svg.addEventListener("pointerup", endPointer);
+svg.addEventListener("pointercancel", endPointer);
+svg.addEventListener("click", (event) => {
+  if (suppressClick) {
+    event.stopPropagation();
+    event.preventDefault();
+  }
+}, true);
+applyView();
 
 resumeOrNewGame();
 

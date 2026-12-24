@@ -120,7 +120,9 @@ plus export/import save files, heuristic AI opponents for solo play
 (card trades, border reinforcement, favorable attacks, continent
 pressure, fortify to front), player panel with human/AI/alive status,
 territories, armies, cards and continents, elimination banner, win
-panel with game stats, turn log, offline PWA.
+panel with game stats, full-page map layout with zoom/pan, dismissible
+players/elimination/win popups over the map, collapsible settings and
+log, all players' cards in a bottom bar, offline PWA.
 
 Next milestones:
 1. AI difficulty levels and stronger heuristics.
@@ -165,4 +167,7 @@ elimination card transfer
       armies, cards, and continents for every player.
 - [ ] Eliminating a player shows the elimination banner.
 - [ ] Winning shows the win panel with stats and Play again.
+- [ ] Map fits the window; drag pans, scroll/pinch and +/- zoom, Fit resets.
+- [ ] Players popup opens over the map and dismisses.
+- [ ] Settings and Log panels collapse; cards for all players show at bottom.
 - [ ] Same seed produces the same initial deal.

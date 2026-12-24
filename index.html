@@ -19,105 +19,133 @@
   <header>
     <h1>Risk Game</h1>
     <p id="status">Loading…</p>
+    <nav class="header-actions" aria-label="Panels">
+      <button id="toggle-players" type="button">Players</button>
+      <button id="toggle-settings" type="button" aria-expanded="false">Settings</button>
+      <button id="toggle-log" type="button" aria-expanded="false">Log</button>
+    </nav>
   </header>
 
   <main>
     <section class="map-wrap" aria-label="Game map">
-      <svg id="map" viewBox="0 0 1000 620" role="img" aria-label="World map with 42 territories"></svg>
+      <svg id="map" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet"
+           role="img" aria-label="World map with 42 territories"></svg>
+
+      <div class="map-controls map-controls-top" aria-label="Turn controls">
+        <label>
+          Attack dice
+          <select id="attack-dice">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3" selected>3 (max)</option>
+          </select>
+        </label>
+        <label>
+          Fortify move
+          <input id="fortify-count" type="number" min="1" value="1">
+        </label>
+        <button id="end-attack" type="button">End attack</button>
+        <button id="end-turn" type="button">End turn</button>
+      </div>
+
+      <div class="map-controls map-controls-zoom" aria-label="Map zoom">
+        <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+        <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+        <button id="zoom-reset" type="button">Fit</button>
+      </div>
+
+      <p id="selected" class="selected-bar">Click a territory. Drag to pan, scroll or pinch to zoom.</p>
+      <button id="update-app" type="button" hidden>Update available — reload</button>
+      <p id="offline-status" class="hint offline-status"></p>
+
+      <div id="players-popup" class="popup" hidden role="dialog" aria-label="Players">
+        <div class="popup-card">
+          <div class="popup-head">
+            <h2>Players</h2>
+            <button id="close-players" type="button">Close</button>
+          </div>
+          <div id="player-panel"></div>
+        </div>
+      </div>
+
+      <div id="elimination-banner" class="popup" hidden role="dialog" aria-label="Elimination">
+        <div class="popup-card">
+          <p id="elimination-text"></p>
+          <button id="dismiss-elimination" type="button">Dismiss</button>
+        </div>
+      </div>
+
+      <div id="win-panel" class="popup" hidden role="dialog" aria-label="Game over">
+        <div class="popup-card">
+          <h2 id="win-title">Game over</h2>
+          <p id="win-stats"></p>
+          <button id="play-again" type="button">Play again</button>
+          <button id="dismiss-win" type="button">View map</button>
+        </div>
+      </div>
+
+      <section id="settings-panel" class="settings-panel" hidden aria-label="Settings">
+        <h2>Settings</h2>
+        <label>
+          Players
+          <select id="player-count">
+            <option value="2">2</option>
+            <option value="3" selected>3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+          </select>
+        </label>
+        <label>
+          AI opponents
+          <select id="ai-count">
+            <option value="0">0 (hotseat)</option>
+            <option value="1">1</option>
+            <option value="2" selected>2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+          </select>
+        </label>
+        <label>
+          Seed
+          <input id="seed" type="number" value="42">
+        </label>
+        <button id="new-game" type="button">New game</button>
+        <button id="export-save" type="button">Export save</button>
+        <label>
+          Import save
+          <input id="import-save" type="file" accept="application/json,.json">
+        </label>
+        <p class="hint">
+          The game autosaves on this device after every action and resumes
+          when you reopen it. Export a save file as a backup, since iOS
+          can clear website storage after long disuse. New game replaces
+          the autosave.
+        </p>
+        <p class="hint">
+          Reinforce by clicking your territory. Attack by selecting your
+          territory, choosing dice, then clicking an enemy neighbor.
+          Fortify by ending the attack phase, selecting your territory,
+          setting armies to move, then clicking another of your
+          territories connected through your land.
+        </p>
+      </section>
+
+      <section id="log-panel" class="log-panel" hidden aria-label="Game log">
+        <h2>Log</h2>
+        <ol id="log"></ol>
+      </section>
     </section>
 
-    <aside>
-      <label>
-        Players
-        <select id="player-count">
-          <option value="2">2</option>
-          <option value="3" selected>3</option>
-          <option value="4">4</option>
-          <option value="5">5</option>
-          <option value="6">6</option>
-        </select>
-      </label>
-      <label>
-        AI opponents
-        <select id="ai-count">
-          <option value="0">0 (hotseat)</option>
-          <option value="1">1</option>
-          <option value="2" selected>2</option>
-          <option value="3">3</option>
-          <option value="4">4</option>
-          <option value="5">5</option>
-        </select>
-      </label>
-      <label>
-        Seed
-        <input id="seed" type="number" value="42">
-      </label>
-      <button id="new-game" type="button">New game</button>
-      <button id="export-save" type="button">Export save</button>
-      <label>
-        Import save
-        <input id="import-save" type="file" accept="application/json,.json">
-      </label>
-      <p class="hint">
-        The game autosaves on this device after every action and resumes
-        when you reopen it. Export a save file as a backup, since iOS
-        can clear website storage after long disuse. New game replaces
-        the autosave.
-      </p>
-      <label>
-        Attack dice
-        <select id="attack-dice">
-          <option value="1">1</option>
-          <option value="2">2</option>
-          <option value="3" selected>3 (or max available)</option>
-        </select>
-      </label>
-      <label>
-        Fortify armies to move
-        <input id="fortify-count" type="number" min="1" value="1">
-      </label>
-      <button id="end-attack" type="button">End attack phase</button>
-      <button id="end-turn" type="button">End turn</button>
-      <button id="update-app" type="button" hidden>Update available — reload</button>
-      <p id="offline-status" class="hint"></p>
-
-      <div id="elimination-banner" hidden>
-        <p id="elimination-text"></p>
-        <button id="dismiss-elimination" type="button">Dismiss</button>
+    <section class="cards-bar" aria-label="Cards">
+      <div class="cards-head">
+        <h2>Cards</h2>
+        <p id="card-info" class="hint"></p>
+        <button id="trade-cards" type="button">Trade selected set</button>
       </div>
-
-      <div id="win-panel" hidden>
-        <h2 id="win-title">Game over</h2>
-        <p id="win-stats"></p>
-        <button id="play-again" type="button">Play again</button>
-      </div>
-
-      <h2>Players</h2>
-      <div id="player-panel"></div>
-
-      <h2>Cards</h2>
-      <p id="card-info" class="hint"></p>
       <div id="cards"></div>
-      <button id="trade-cards" type="button">Trade selected set</button>
-      <p class="hint">
-        Capture a territory to earn a card at end of turn. Trade three
-        of a kind, one of each, or any set with a wild. With 5 or more
-        cards you must trade before placing armies.
-      </p>
-
-      <h2>Selected</h2>
-      <p id="selected">Click a territory.</p>
-      <p class="hint">
-        Reinforce by clicking your territory. Attack by selecting your
-        territory, choosing dice, then clicking an enemy neighbor.
-        Fortify by ending the attack phase, selecting your territory,
-        setting armies to move, then clicking another of your
-        territories connected through your land. AI opponents take their turns automatically.
-      </p>
-
-      <h2>Log</h2>
-      <ol id="log"></ol>
-    </aside>
+    </section>
   </main>
 
   <script type="module" src="js/main.js"></script>
