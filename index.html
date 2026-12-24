@@ -42,6 +42,17 @@
         <input id="seed" type="number" value="42">
       </label>
       <button id="new-game" type="button">New game</button>
+      <button id="export-save" type="button">Export save</button>
+      <label>
+        Import save
+        <input id="import-save" type="file" accept="application/json,.json">
+      </label>
+      <p class="hint">
+        The game autosaves on this device after every action and resumes
+        when you reopen it. Export a save file as a backup, since iOS
+        can clear website storage after long disuse. New game replaces
+        the autosave.
+      </p>
       <label>
         Attack dice
         <select id="attack-dice">

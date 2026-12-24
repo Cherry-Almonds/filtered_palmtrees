@@ -43,9 +43,10 @@ Notes:
 - First install must be over HTTPS (GitHub Pages) or `localhost`.
   Service workers do not run from `file://`, and ES modules are
   blocked there too, so do not distribute the raw folder as files.
-- Saves will use `localStorage` on the device. Add export/import
-  later as a backup, since iOS can clear website storage after
-  long disuse.
+- The game autosaves to `localStorage` after every action and
+  resumes on reopen, including RNG state so dice do not repeat.
+  Export/import save files are the backup, since iOS can clear
+  website storage after long disuse.
 - Release updates: bump `CACHE_VERSION` in `service-worker.js`
   whenever a cached file changes, then tag the release. The old
   cache keeps serving until the new service worker activates, and
@@ -114,15 +115,15 @@ reinforcement placement, attack with dice choice, dice combat/capture,
 fortify UI (once per turn, connected path only), phase enforcement,
 cards (44-card deck, earn on capture, escalating trades 4/6/8/10/12/15
 then +5, territory bonus +2, forced trade at 5, elimination card
-transfer with forced trade at 6+), turn log, offline PWA.
+transfer with forced trade at 6+), autosave/resume with RNG state
+plus export/import save files, turn log, offline PWA.
 
 Next milestones:
-1. Save/load with `localStorage`, RNG state, export/import backup.
-2. Mobile map usability: names, larger touch targets, legal highlights,
+1. Mobile map usability: names, larger touch targets, legal highlights,
    defender dice choice, capture move-in choice.
-3. Win screen and elimination polish.
-4. AI player: heuristics first, then difficulty levels, AI-vs-AI sims.
-5. Prettier territory shapes instead of node circles.
+2. Win screen and elimination polish.
+3. AI player: heuristics first, then difficulty levels, AI-vs-AI sims.
+4. Prettier territory shapes instead of node circles.
 
 ## Rules variant (v1)
 
@@ -147,4 +148,6 @@ elimination card transfer
 - [ ] Trade a valid set in reinforce phase; armies increase by trade value.
 - [ ] With 5 cards, placing armies is blocked until a set is traded.
 - [ ] Eliminating a player transfers their cards.
+- [ ] Close and reopen the app mid-turn; the game resumes as left.
+- [ ] Export a save, start a new game, import the save; state restores.
 - [ ] Same seed produces the same initial deal.

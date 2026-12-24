@@ -2,6 +2,7 @@ import { CONTINENTS, TERRITORIES, TERRITORY_IDS } from "./map-data.js";
 import { createGame } from "./game-state.js";
 import { attack, cardTradeValue, endAttackPhase, endTurn, fortify, placeReinforcement, startTurn, tradeCards, validateState } from "./rules.js";
 import { cardLabel } from "./cards.js";
+import { clearSave, loadFromStorage, parseSave, saveToStorage, serializeSave } from "./save.js";
 import { createRng } from "./rng.js";
 
 const svg = document.querySelector("#map");
@@ -27,8 +28,17 @@ function renderLog() {
   }
 }
 
+function autosave() {
+  try {
+    saveToStorage(localStorage, state, rng);
+  } catch (error) {
+    console.warn("Autosave failed:", error);
+  }
+}
+
 function render() {
   validateState(state);
+  autosave();
   const player = state.players[state.currentPlayer];
   statusEl.textContent = state.phase === "gameOver"
     ? `${state.players[state.winner].name} wins`
@@ -221,7 +231,53 @@ document.querySelector("#end-turn").addEventListener("click", () => {
   render();
 });
 
-newGame();
+function resumeOrNewGame() {
+  try {
+    const saved = loadFromStorage(localStorage);
+    if (saved) {
+      state = saved.state;
+      rng = createRng((state.seed ?? 1) + 1000, saved.rngState);
+      selected = null;
+      selectedEl.textContent = "Resumed saved game. Click a territory.";
+      log(`Resumed saved game (turn ${state.turn}, ${state.phase} phase).`);
+      render();
+      return;
+    }
+  } catch (error) {
+    console.warn("Saved game could not be loaded:", error);
+    clearSave(localStorage);
+  }
+  newGame();
+}
+
+document.querySelector("#export-save").addEventListener("click", () => {
+  const blob = new Blob([serializeSave(state, rng)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `risk-save-turn-${state.turn}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+});
+
+document.querySelector("#import-save").addEventListener("change", async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    const saved = parseSave(await file.text());
+    state = saved.state;
+    rng = createRng((state.seed ?? 1) + 1000, saved.rngState);
+    selected = null;
+    selectedEl.textContent = "Imported saved game. Click a territory.";
+    log(`Imported saved game (turn ${state.turn}, ${state.phase} phase).`);
+  } catch (error) {
+    selectedEl.textContent = `Import failed: ${error.message}`;
+  }
+  event.target.value = "";
+  render();
+});
+
+resumeOrNewGame();
 
 // --- PWA: offline cache + update prompt ---
 // Service workers require HTTPS (GitHub Pages) or localhost. They do

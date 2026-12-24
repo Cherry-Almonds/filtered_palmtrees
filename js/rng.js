@@ -1,15 +1,20 @@
 // Seeded RNG (mulberry32). Same seed = same deal and dice,
 // which makes bugs reproducible in tests and bug reports.
 
-export function createRng(seed = 1) {
-  let a = seed >>> 0;
-  return function rng() {
+export function createRng(seed = 1, initialState = null) {
+  let a = (initialState ?? seed) >>> 0;
+  function rng() {
     a |= 0;
     a = (a + 0x6d2b79f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  }
+  // Save/load: capture and restore the exact position in the sequence,
+  // so resuming a game does not repeat dice rolls.
+  rng.getState = () => a >>> 0;
+  rng.setState = (state) => { a = state >>> 0; };
+  return rng;
 }
 
 export function shuffle(items, rng) {
