@@ -416,7 +416,7 @@ function renderPlayers() {
       `${state.players[byPlayerId].name} on turn ${turn}.`;
     banner.hidden = false;
     if (state.players[playerId].isAI) {
-      setTimeout(() => { banner.hidden = true; }, 2500);
+      setTimeout(() => { banner.hidden = true; }, 1000);
     }
   } else {
     banner.hidden = true;
