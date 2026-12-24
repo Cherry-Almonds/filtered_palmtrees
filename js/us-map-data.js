@@ -53,7 +53,7 @@ export const US_TERRITORIES = {
   wyoming: { name: "Wyoming", continent: "rockies", x: 315, y: 225, neighbors: ["montana", "idaho", "utah", "colorado", "nebraska", "south-dakota"] },
   colorado: { name: "Colorado", continent: "rockies", x: 365, y: 335, neighbors: ["wyoming", "utah", "arizona", "new-mexico", "oklahoma", "kansas", "nebraska"] },
   utah: { name: "Utah", continent: "rockies", x: 235, y: 305, neighbors: ["idaho", "nevada", "arizona", "colorado", "wyoming"] },
-  nevada: { name: "Nevada", continent: "southwest", x: 165, y: 285, neighbors: ["oregon", "california", "arizona", "utah", "idaho"] },
+  nevada: { name: "Nevada", continent: "rockies", x: 165, y: 285, neighbors: ["oregon", "california", "arizona", "utah", "idaho"] },
   arizona: { name: "Arizona", continent: "southwest", x: 235, y: 405, neighbors: ["california", "nevada", "utah", "colorado", "new-mexico"] },
   "new-mexico": { name: "New Mexico", continent: "southwest", x: 365, y: 435, neighbors: ["arizona", "colorado", "oklahoma", "texas"] },
   texas: { name: "Texas", continent: "southwest", x: 505, y: 485, neighbors: ["new-mexico", "oklahoma", "arkansas", "louisiana"] },

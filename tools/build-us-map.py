@@ -42,8 +42,8 @@ REGIONS = {
  "midwest":["michigan","wisconsin","minnesota","iowa","illinois","indiana","ohio"],
  "southeast":["florida","georgia","alabama","mississippi","louisiana","south-carolina"],
  "appalachian":["virginia-west-virginia","north-carolina","tennessee","kentucky"],
- "rockies":["montana","idaho","wyoming","colorado","utah"],
- "southwest":["nevada","arizona","new-mexico","texas","oklahoma"],
+ "rockies":["montana","idaho","wyoming","colorado","utah","nevada"],
+ "southwest":["arizona","new-mexico","texas","oklahoma"],
  "heartland":["north-dakota","south-dakota","nebraska","kansas","missouri","arkansas"],
 }
 LON0, LON1, LAT1, LAT0 = -125.5, -65.5, 50, 23.5
