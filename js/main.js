@@ -7,6 +7,8 @@ import { aiCapitalStep, aiSetupStep, aiTurnSteps } from "./ai.js";
 import { CONTINENT_BORDERS, SHORT_LABELS, TERRITORY_ANCHORS, TERRITORY_PATHS } from "./map-shapes.js";
 import { US_REGION_BORDERS, US_TERRITORY_ANCHORS, US_TERRITORY_PATHS } from "./us-map-shapes.js";
 import { US_REGION_COLORS } from "./us-map-data.js";
+import { bindSettings, syncSettings } from "./settings.js";
+bindSettings();
 import { createRng } from "./rng.js";
 
 const svg = document.querySelector("#map");
@@ -717,35 +719,6 @@ document.querySelector("#reinforce-all")?.addEventListener("click", () => {
   document.querySelector("#reinforce-slider").value =
     String(Math.max(1, state.reinforcements)); syncReinforceSlider();
 });
-
-function syncSettings() {
-  const playerCount = document.querySelector("#player-count");
-  const aiCount = document.querySelector("#ai-count");
-  const teamMode = document.querySelector("#team-mode");
-  if (teamMode.value === "2v2") playerCount.value = "4";
-  if (teamMode.value === "2v1") playerCount.value = "3";
-  playerCount.disabled = teamMode.value !== "none";
-  const players = Number(playerCount.value);
-  for (const option of aiCount.options) {
-    option.disabled = Number(option.value) > players;
-  }
-  if (Number(aiCount.value) > players) aiCount.value = String(players);
-  const ai = Number(aiCount.value);
-  const humans = players - ai;
-  for (const id of ["#ai-difficulty", "#ai-speed"]) {
-    const el = document.querySelector(id);
-    if (el) el.disabled = ai === 0;
-  }
-  const privacy = document.querySelector("#privacy-toggle");
-  if (privacy) {
-    privacy.disabled = humans < 2;
-    if (humans < 2) privacy.value = "off";
-  }
-}
-for (const id of ["#player-count", "#ai-count", "#team-mode"]) {
-  document.querySelector(id)?.addEventListener("change", syncSettings);
-}
-syncSettings();
 
 function newGame() {
   syncSettings();
